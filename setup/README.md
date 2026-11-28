@@ -1,4 +1,4 @@
-# setup/ — install, configure, start and stop the stack
+# setup/: install, configure, start and stop the stack
 
 Tested on Windows 11 + WSL2 Ubuntu 22.04 (single node). Run from the project folder inside Ubuntu.
 
