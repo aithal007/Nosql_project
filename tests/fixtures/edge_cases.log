@@ -1,0 +1,39 @@
+199.72.81.55 - - [01/Jul/1995:00:00:01 -0400] "GET /history/apollo/ HTTP/1.0" 200 6245
+unicomp6.unicomp.net - - [01/Jul/1995:00:00:06 -0400] "GET /shuttle/countdown/ HTTP/1.0" 200 3985
+199.120.110.21 - - [01/Jul/1995:00:00:09 -0400] "GET /shuttle/missions/sts-73/mission-sts-73.html HTTP/1.0" 200 4085
+199.120.110.21 - - [01/Jul/1995:00:00:11 -0400] "GET /shuttle/missions/sts-73/sts-73-patch-small.gif HTTP/1.0" 200 4179
+burger.letters.com - - [01/Jul/1995:00:00:12 -0400] "GET /shuttle/countdown/video/livevideo.gif HTTP/1.0" 200 0
+pipe6.nyc.pipeline.com - - [01/Jul/1995:00:22:43 -0400] "GET /shuttle/missions/sts-71/movies/sts-71-mir-dock.mpg" 200 946425
+columbia.acc.brad.ac.uk - - [01/Jul/1995:00:51:31 -0400] "GET /ksc.html" 200 7074
+dd15-062.compuserve.com - - [01/Jul/1995:00:01:12 -0400] "GET /news/sci.space.shuttle/archive/sci-space-shuttle-22-apr-1995-40.txt HTTP/1.0" 404 -
+netport-27.iu.net - - [01/Jul/1995:00:10:19 -0400] "GET /pub/winvn/readme.txt HTTP/1.0" 404 -
+163.205.1.45 - - [03/Jul/1995:10:49:40 -0400] "GET /cgi-bin/geturlstats.pl HTTP/1.0" 500 0
+gpotterpc.llnl.gov - - [01/Jul/1995:22:26:51 -0400] "GET /htbin/wais.pl?orbit sts71 HTTP/1.0" 200 317
+s29.abqslip.indirect.com - - [02/Jul/1995:14:24:26 -0400] "GET /htbin/wais.pl?Wake Shield HTTP/1.0" 200 7020
+blazemonger.pc.cc.cmu.edu - - [11/Jul/1995:17:55:44 -0400] "GET /htbin/cdt_clock.pl HTTP/1.0From:  <berend@blazemonger.pc.cc.cmu.edu>" 200 751
+asn20.whidbey.net - - [01/Jul/1995:01:49:11 -0400] "GET /shuttle/countdown/countdown.html HTTP/V1.0" 200 3985
+beta.di.uminho.pt - - [19/Jul/1995:06:46:16 -0400] "GET /history/history.html HTTP/*" 200 1602
+frank.mtsu.edu - - [03/Jul/1995:02:41:15 -0400] "GET /images/" HTTP/1.0" 404 -
+frank.mtsu.edu - - [03/Jul/1995:02:47:17 -0400] "GET /images/" HTTP/1.0" 404 -
+klothos.crl.research.digital.com - - [10/Jul/1995:16:45:50 -0400] "" 400 -
+128.159.144.83 - - [14/Aug/1995:15:51:37 -0400] "±â6ûˇT7âF√«F" 400 -
+p12.haifa1.actcom.co.il - - [07/Jul/1995:17:49:26 -0400] "GET /shuttle/resources/orbiters/Üb◊	 HTTP/1.0" 404 -
+pipe3.nyc.pipeline.com - - [02/Jul/1995:22:24:41 -0400] "GET /shuttle/countdown/dy Ä?shuttle%20tracking HTTP/1.0" 404 -
+pipe3.nyc.pipeline.com - - [02/Jul/1995:22:25:48 -0400] "GET /shuttle/countdown/dy Ä?tracking%20station HTTP/1.0" 404 -
+p12.haifa1.actcom.co.il - - [07/Jul/1995:17:49:26 -0400] "GET /shuttle/resources/orbiters/Üb◊	 HTTP/1.0" 404 -
+202.251.172.60 - - [14/Jul/1995:04:10:23 -0400] "GET /shuttle/missions/sts-65/mission-sts-65.htmlh˛ßèä†èíûéá||(≠ HTTP/1.0" 404 -
+204.212.153.234 - - [01/Jul/1995:00:51:19 -0400] "POST /cgi-bin/newwvn-mail.pl HTTP/1.0" 200 703
+ppp6.cpbx.net - - [01/Jul/1995:00:19:45 -0400] "HEAD /software/winvn/winvn.html HTTP/1.0" 200 0
+mizzou-ts3-03.missouri.edu - - [01/Jul/1995:03:05:40 -0400] "GET /shuttle/missions/sts-67/images/images.html   HTTP/1.0" 200 4464
+firewall.dfw.ibm.com - - [20/Jul/1995:07:34:34 -0400] "1/history/apollo/images/" 400 -
+alyssa.p
+synthetic.host - - [01/Jul/1995:23:59:59 -0400] "GET /no/bytes/field HTTP/1.0" 200
+synthetic.host - - [01/Jul/1995:00:00:00 -0400] "" 400 -
+synthetic.host - - [01/Jul/1995:00:00:00 -0400] "   " 400 -
+synthetic.host - - [01/Foo/1995:00:00:00 -0400] "GET / HTTP/1.0" 200 10
+synthetic.host - - [01/Jul/1995:00:00:00 -0400] "GET / HTTP/1.0" 2x0 10
+synthetic.host - - [01/Jul/1995:00:00:00 -0400] "GET / HTTP/1.0" 200 10 
+synthetic.host - - [1/Jul/1995:00:00:00 -0400] "GET / HTTP/1.0" 200 10
+
+synthetic.host - - [31/Aug/1995:23:00:00 -0400] "GET /HTTP/1.0 HTTP/1.1" 599 7
+synthetic.host - - [31/Aug/1995:23:00:01 -0400] "GET /x HTTP/1.1" 399 7
