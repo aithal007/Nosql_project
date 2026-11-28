@@ -1,0 +1,30 @@
+ pipeline  | run_id | query_id |       query_name        | seconds | result_rows 
+-----------+--------+----------+-------------------------+---------+-------------
+ mapreduce |     13 | Q1       | Daily Traffic Summary   |    28.5 |         295
+ mapreduce |     13 | Q2       | Top Requested Resources |    49.2 |          20
+ mapreduce |     13 | Q3       | Hourly Error Analysis   |    23.6 |        1369
+ mongodb   |     14 | Q1       | Daily Traffic Summary   |     2.0 |         295
+ mongodb   |     14 | Q2       | Top Requested Resources |    42.1 |          20
+ mongodb   |     14 | Q3       | Hourly Error Analysis   |     3.0 |        1369
+ mapreduce |     15 | Q1       | Daily Traffic Summary   |    28.8 |         295
+ mapreduce |     15 | Q2       | Top Requested Resources |    54.9 |          20
+ mapreduce |     15 | Q3       | Hourly Error Analysis   |    23.1 |        1369
+ mongodb   |     16 | Q1       | Daily Traffic Summary   |     2.2 |         295
+ mongodb   |     16 | Q2       | Top Requested Resources |    47.3 |          20
+ mongodb   |     16 | Q3       | Hourly Error Analysis   |     3.6 |        1369
+ mapreduce |     17 | Q1       | Daily Traffic Summary   |    22.8 |         295
+ mapreduce |     17 | Q2       | Top Requested Resources |    48.7 |          20
+ mapreduce |     17 | Q3       | Hourly Error Analysis   |    29.5 |        1369
+ mongodb   |     18 | Q1       | Daily Traffic Summary   |     2.0 |         295
+ mongodb   |     18 | Q2       | Top Requested Resources |    51.4 |          20
+ mongodb   |     18 | Q3       | Hourly Error Analysis   |     3.4 |        1369
+ hive      |     23 | Q1       | Daily Traffic Summary   |    32.7 |         295
+ hive      |     23 | Q2       | Top Requested Resources |    66.8 |          20
+ hive      |     23 | Q3       | Hourly Error Analysis   |    38.9 |        1369
+ hive      |     24 | Q1       | Daily Traffic Summary   |    31.9 |         295
+ hive      |     24 | Q2       | Top Requested Resources |    62.0 |          20
+ hive      |     24 | Q3       | Hourly Error Analysis   |    35.0 |        1369
+ hive      |     25 | Q1       | Daily Traffic Summary   |    32.9 |         295
+ hive      |     25 | Q2       | Top Requested Resources |    63.6 |          20
+ hive      |     25 | Q3       | Hourly Error Analysis   |    33.5 |        1369
+

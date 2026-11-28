@@ -1,0 +1,14 @@
+computing the independent test oracle from the raw files ...
+pipeline      run    batch_size  accounting    batches    Q1             Q2            Q3              oracle
+----------  -----  ------------  ------------  ---------  -------------  ------------  --------------  --------
+mapreduce      13       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        14       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      15       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        16       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      17       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        18       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           23       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           24       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           25       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+
+RESULT: ALL PIPELINES EQUIVALENT
