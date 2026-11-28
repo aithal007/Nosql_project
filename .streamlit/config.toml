@@ -1,0 +1,3 @@
+# Streamlit settings for the LogETL web UI (read when the UI is started from the project folder).
+[theme]
+primaryColor = "#7C5CC4"
