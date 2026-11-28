@@ -1,0 +1,97 @@
+All 74 successful full-data runs stored in PostgreSQL, grouped by batch size.
+
+batch size 2,000,000 (1 runs)
+pipeline      run    batch_size  accounting    batches    Q1             Q2            Q3              oracle
+----------  -----  ------------  ------------  ---------  -------------  ------------  --------------  --------
+mongodb         6       2000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+
+batch size 1,000,000 (37 runs)
+pipeline      run    batch_size  accounting    batches    Q1             Q2            Q3              oracle
+----------  -----  ------------  ------------  ---------  -------------  ------------  --------------  --------
+mapreduce       3       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb         4       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce       5       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      11       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        12       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      13       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        14       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      15       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        16       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      17       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        18       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           21       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           22       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           23       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           24       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           25       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        28       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      33       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        34       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           35       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            36       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      37       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        38       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           39       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            40       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      46       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        47       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           48       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            49       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      58       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        59       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           60       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            61       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      74       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        75       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           76       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            77       1000000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+
+batch size 500,000 (12 runs)
+pipeline      run    batch_size  accounting    batches    Q1             Q2            Q3              oracle
+----------  -----  ------------  ------------  ---------  -------------  ------------  --------------  --------
+mapreduce      41        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        42        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           43        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            44        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      62        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        63        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           64        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            65        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      78        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        79        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           80        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            81        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+
+batch size 250,000 (12 runs)
+pipeline      run    batch_size  accounting    batches    Q1             Q2            Q3              oracle
+----------  -----  ------------  ------------  ---------  -------------  ------------  --------------  --------
+mapreduce      50        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        51        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           52        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            53        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      66        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        67        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           68        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            69        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      82        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        83        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           84        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            85        250000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+
+batch size 100,000 (12 runs)
+pipeline      run    batch_size  accounting    batches    Q1             Q2            Q3              oracle
+----------  -----  ------------  ------------  ---------  -------------  ------------  --------------  --------
+mapreduce      54        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        55        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           56        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            57        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      70        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        71        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           72        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            73        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      86        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        87        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           88        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+pig            89        100000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+
+RESULT: EVERY RUN EQUALS THE TEST ORACLE

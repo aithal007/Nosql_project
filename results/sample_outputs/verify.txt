@@ -1,0 +1,8 @@
+pipeline      run    batch_size  accounting    batches    Q1             Q2            Q3              oracle
+----------  -----  ------------  ------------  ---------  -------------  ------------  --------------  --------
+pig            81        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mapreduce      78        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+mongodb        79        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+hive           80        500000  OK            OK         OK (295 rows)  OK (20 rows)  OK (1369 rows)  OK
+
+RESULT: ALL PIPELINES EQUIVALENT
