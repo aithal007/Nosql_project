@@ -1,0 +1,58 @@
+{
+  "files": {
+    "NASA_access_log_Jul95.gz": {
+      "records": 1891715,
+      "uncompressed_bytes": 205242368
+    },
+    "NASA_access_log_Aug95.gz": {
+      "records": 1569898,
+      "uncompressed_bytes": 167813770
+    }
+  },
+  "categories": {
+    "bytes_dash": 33904,
+    "invalid_protocol_token_HTTP/V1.0": 279,
+    "lines_with_non_ascii_bytes": 18,
+    "request_with_inner_quote": 32,
+    "lines_with_tab": 1,
+    "lines_with_0x01_byte": 7,
+    "no_resource_path": 11,
+    "protocol_glued_to_From_header": 1235,
+    "invalid_protocol_token_HTTP/*": 13,
+    "malformed": 1
+  },
+  "status": {
+    "200": 3100522,
+    "304": 266773,
+    "302": 73070,
+    "404": 20901,
+    "403": 225,
+    "500": 65,
+    "501": 41,
+    "400": 15
+  },
+  "methods": {
+    "GET": 3453458,
+    "HEAD": 7917,
+    "POST": 222,
+    "(other/garbage)": 15
+  },
+  "protocols": {
+    "HTTP/1.0": 3456383,
+    "(none)": 5229
+  },
+  "request_tokens": {
+    "3": 3455144,
+    "2": 4897,
+    "4+": 1560,
+    "1": 11
+  },
+  "malformed_examples": [
+    {
+      "file": "NASA_access_log_Jul95.gz",
+      "line_no_in_file": 1891715,
+      "text": "alyssa.p"
+    }
+  ],
+  "total_records": 3461613
+}
