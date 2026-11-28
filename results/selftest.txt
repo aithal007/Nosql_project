@@ -1,0 +1,9 @@
+pipeline      run    batch_size  accounting    batches    Q1            Q2            Q3            oracle
+----------  -----  ------------  ------------  ---------  ------------  ------------  ------------  --------
+pig            29            10  OK            OK         OK (16 rows)  OK (20 rows)  OK (17 rows)  OK
+mapreduce      30            10  OK            OK         OK (16 rows)  OK (20 rows)  OK (17 rows)  OK
+mongodb        31            10  OK            OK         OK (16 rows)  OK (20 rows)  OK (17 rows)  OK
+hive           32            10  OK            OK         OK (16 rows)  OK (20 rows)  OK (17 rows)  OK
+
+SELFTEST: PASS
+
