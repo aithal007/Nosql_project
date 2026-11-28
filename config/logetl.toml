@@ -1,0 +1,33 @@
+# LogETL configuration.  Relative paths are resolved against the project root.
+# Environment variables (set by setup/env.sh) override the connection settings.
+
+[input]
+# The two official NASA HTTP trace files, read exactly as published (.gz is
+# decompressed on the fly by the tool; decompression is explicitly allowed).
+# Batches are cut over the concatenation of these files in this order.
+files = [
+  "data/raw/NASA_access_log_Jul95.gz",
+  "data/raw/NASA_access_log_Aug95.gz",
+]
+
+[run]
+default_batch_size = 500000
+# 0  -> query results are produced once, after the final batch (default)
+# k  -> additionally emit cumulative result snapshots after every k-th batch
+snapshot_every = 0
+# keep the staging data (HDFS dirs, Hive partitions, Mongo collections) of the
+# latest run of each pipeline so it can be inspected during the demo
+keep_latest_staging = true
+# how many malformed raw lines to copy into PostgreSQL per run (the COUNT is always exact)
+malformed_sample_limit = 1000
+
+[postgres]
+dsn = "host=127.0.0.1 port=5432 dbname=logetl user=logetl password=logetl"
+
+[mongodb]
+uri = "mongodb://127.0.0.1:27017"
+database = "logetl"
+
+[hdfs]
+webhdfs = "http://127.0.0.1:9870"
+base_dir = "/logetl"

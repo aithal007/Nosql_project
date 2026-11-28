@@ -1,0 +1,32 @@
+# dataset: the two official .gz files ARE committed (data/raw/); decompressed copies are not
+data/raw/*.log
+data/raw/access_log_*
+
+# build outputs
+pipelines/mapreduce/target/
+
+# runtime artefacts
+results/run_logs/
+results/reports/
+__pycache__/
+*.pyc
+derby.log
+pig_*.log
+.venv/
+.streamlit/secrets.toml
+results/.oracle_cache.json
+
+# LaTeX build files
+docs/report/*.aux
+docs/report/*.log
+docs/report/*.out
+docs/report/*.toc
+
+# submission package
+/*.zip
+*.zip.part
+
+# dataset and statement as dropped at the repo root, and the renamed statement
+/NASA_access_log_*.gz
+/NoSQL26_ET_project_statement*.pdf
+docs/project_statement.pdf
