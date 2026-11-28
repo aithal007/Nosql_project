@@ -1,0 +1,1208 @@
+% LogETL - final (Phase 2) report: Pig, MapReduce, Hive, MongoDB
+% Build (from docs/report/):
+%   python make_report_numbers.py          writes report_numbers.tex and data/*.dat from results/ (no services needed)
+%   pdflatex -jobname=LogETL_Report report.tex   (twice)
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,left=2.1cm,right=2.1cm,top=2.1cm,bottom=2.2cm,headsep=0.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{libertinus}
+\usepackage[varqu,scaled=0.93]{inconsolata}
+\usepackage{microtype}
+\DisableLigatures[-]{encoding=T1,family=tt*}   % "--" in commands stays two hyphens
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[font=small,labelfont={bf,sf},labelsep=period,skip=5pt]{caption}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[hidelinks]{hyperref}
+
+\input{report_numbers.tex}
+
+% ---------------------------------------------------------------- colours
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{muted}{HTML}{5F6B76}
+\definecolor{rule}{HTML}{C9D1D9}
+\definecolor{shared}{HTML}{3D5A80}
+\definecolor{mongo}{HTML}{2F7D4F}
+\definecolor{hive}{HTML}{B4741A}
+\definecolor{mr}{HTML}{2B6CB0}
+\definecolor{pig}{HTML}{B03A7A}
+\definecolor{pg}{HTML}{6A4C93}
+\definecolor{bad}{HTML}{B33A3A}
+\definecolor{codebg}{HTML}{F5F7F9}
+\color{ink}
+
+% ---------------------------------------------------------------- layout
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\linespread{1.04}
+\setlist{itemsep=1pt,topsep=2pt,leftmargin=1.3em}
+\titleformat{\section}{\sffamily\Large\bfseries\color{shared}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+\setlength{\headheight}{22pt}\addtolength{\topmargin}{-8pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{muted}DAS 839 NoSQL Systems \textperiodcentered{} Final report}
+\fancyhead[R]{\sffamily\small\color{muted}Groups 4 and 29}
+\fancyfoot[C]{\sffamily\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rule}\leaders\hrule height \headrulewidth\hfill}}
+
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,breaklines=true,
+  backgroundcolor=\color{codebg},frame=single,rulecolor=\color{rule},framesep=4pt,xleftmargin=4pt,xrightmargin=4pt,
+  aboveskip=4pt,belowskip=4pt,showstringspaces=false,upquote=true,
+  keywordstyle=\color{shared}\bfseries,commentstyle=\color{muted}}
+\lstdefinelanguage{HQL}{morekeywords={SELECT,FROM,WHERE,GROUP,BY,ORDER,LIMIT,AND,AS,CASE,WHEN,THEN,ELSE,END,
+  COUNT,SUM,CAST,DOUBLE,DISTINCT,BETWEEN,INSERT,OVERWRITE,DIRECTORY,IS,NOT,NULL,DESC,ASC},sensitive=true}
+\lstdefinelanguage{Pig}{morekeywords={LOAD,USING,AS,FILTER,BY,GROUP,FOREACH,GENERATE,DISTINCT,ORDER,DESC,ASC,LIMIT,
+  STORE,INTO,IS,NOT,NULL,SPLIT,IF,FLATTEN},sensitive=true,morecomment=[l]{--}}
+\lstdefinelanguage{JavaS}{morekeywords={for,if,long,String,new,return,public,class,void,protected},sensitive=true,
+  morecomment=[l]{//}}
+
+\newtcolorbox{keybox}[1][]{enhanced,colback=shared!5,colframe=shared!60,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\sffamily\bfseries\small,coltitle=shared,
+  colbacktitle=shared!12,#1}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\mongo}{\textcolor{mongo}{\textbf{MongoDB}}}
+\newcommand{\hive}{\textcolor{hive}{\textbf{Hive}}}
+\newcommand{\mrp}{\textcolor{mr}{\textbf{MapReduce}}}
+\newcommand{\pigp}{\textcolor{pig}{\textbf{Pig}}}
+
+% ---------------------------------------------------------------- TikZ styles
+\tikzset{
+  >={Stealth[length=2.2mm]},
+  box/.style={draw=#1, fill=#1!7, rounded corners=3pt, line width=0.7pt, align=center,
+              font=\small\sffamily, inner sep=4pt},
+  box/.default=shared,
+  flow/.style={->, line width=0.7pt, draw=muted},
+  lbl/.style={font=\scriptsize\sffamily, text=muted, align=center},
+  tag/.style={font=\scriptsize\sffamily\bfseries, text=#1},
+}
+\pgfplotsset{
+  logetl/.style={tick label style={font=\scriptsize\sffamily}, label style={font=\small\sffamily},
+    axis line style={rule}, tick style={rule}, grid style={rule!60}, axis x line*=bottom, axis y line*=left,
+    legend style={font=\scriptsize\sffamily, draw=none, fill=none}, legend cell align=left},
+  line mr/.style={mr, mark=*, line width=1pt, mark size=1.6pt},
+  line pig/.style={pig, mark=square*, line width=1pt, mark size=1.5pt},
+  line hive/.style={hive, mark=triangle*, line width=1pt, mark size=2pt},
+  line mongo/.style={mongo, mark=diamond*, line width=1pt, mark size=2pt},
+}
+
+\begin{document}
+
+% ================================================================ title page
+\thispagestyle{empty}
+\begin{center}
+\vspace*{0.3cm}
+{\sffamily\small\color{muted}DAS 839 \textperiodcentered{} NoSQL Systems \textperiodcentered{} End-Semester Project}\\[16pt]
+{\sffamily\LARGE\bfseries\color{shared} Multi-Pipeline ETL and Reporting\\[3pt] Framework for Web Server Log Analytics}\\[12pt]
+{\sffamily\large Final Report \textperiodcentered{} \textcolor{pig}{Pig}, \textcolor{mr}{MapReduce}, \textcolor{hive}{Hive} and \textcolor{mongo}{MongoDB}}\\[24pt]
+{\sffamily\bfseries Groups 4 and 29}\\[6pt]
+{\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}l@{\hspace{1.6em}}l@{}}
+\sffamily BT2024249 & Parikshith Aithal K V\\
+\sffamily BT2024248 & Lohith Pasumarthi\\
+\sffamily BT2024044 & Lakshya Jain\\
+\sffamily BT2024222 & Abbareddy Sahasra\\
+\end{tabular}}\\[10pt]
+{\small Repository: \href{https://github.com/aithal007/Nosql_project}{\nolinkurl{github.com/aithal007/Nosql_project}}}\\[4pt]
+{\small\color{muted}November 2026}
+\end{center}
+\vspace{10pt}
+
+{\sffamily\bfseries\large\color{shared}At a glance}\par\vspace{2pt}
+{\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{3.0cm} X@{}}
+\toprule
+Tool & LogETL: one program that runs the same ETL and the same three queries with the engine the user selects,
+and stores the results with their run metadata in PostgreSQL.\\
+Pipelines & Pig Latin scripts, Java MapReduce jobs and HiveQL on one Hadoop 3.3.6 node; MongoDB aggregation
+pipelines. Python never parses a log line; it moves raw lines in and result rows out.\\
+Input & The two official NASA files, \TotalRecords{} lines, read unchanged in batches of $N$ lines.\\
+Correctness & \MalformedRecords{} malformed line. Q1, Q2 and Q3 return \RowsQone{}, \RowsQtwo{} and \RowsQthree{} rows.
+All \VerifiedRuns{} stored full-data runs, every pipeline at every batch size, equal an independent test oracle.\\
+Experiments & 4 pipelines $\times$ 4 batch sizes $\times$ 3 runs = \TimedRuns{} timed runs, all successful.
+Every extra batch costs \MrSlope{} s (MapReduce), \PigSlope{} s (Pig) and \HiveSlope{} s (Hive), but only \MongoSlope{} s
+in MongoDB.\\
+\bottomrule
+\end{tabularx}}
+
+\vspace{8pt}
+{\sffamily\bfseries\large\color{shared}Contents}\par\vspace{0pt}
+{\small
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}r X r @{\hspace{2.2em}} r X r@{}}
+1 & Requirements and where they are met \dotfill & \pageref{sec:problem} & 7 & Reporting schema and loading \dotfill & \pageref{sec:schema}\\
+2 & Dataset and parsing strategy \dotfill & \pageref{sec:parsing} & 8 & Correctness and equivalence \dotfill & \pageref{sec:equiv}\\
+3 & System architecture \dotfill & \pageref{sec:arch} & 9 & Experiments \dotfill & \pageref{sec:results}\\
+4 & Batching and the ETL workflow \dotfill & \pageref{sec:batch} & 10 & Comparison of the four pipelines \dotfill & \pageref{sec:compare}\\
+5 & The four pipelines \dotfill & \pageref{sec:pipes} & 11 & Running the tool, repository, team \dotfill & \pageref{sec:run}\\
+6 & Query implementation \dotfill & \pageref{sec:queries} & & & \\
+\end{tabularx}}
+
+\newpage
+% ================================================================ 1
+\section{Requirements and where they are met}\label{sec:problem}
+
+The project asks for a prototype \emph{multi-pipeline ETL and reporting tool} for web server logs: the same ETL and
+the same three queries must run with one of four execution choices (Pig, MapReduce, MongoDB or Hive), the results
+must land in MySQL or PostgreSQL, and a reporting module must show them with the run's metadata. The purpose is to
+compare the paradigms on implementation style, runtime, batching behaviour and reporting suitability.
+Table~\ref{tab:req} lists every requirement of the statement and where this report shows it is met.
+
+\begin{table}[h]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.1cm} X >{\raggedright\arraybackslash}p{1.4cm}@{}}
+\toprule
+\textbf{requirement (statement)} & \textbf{how LogETL meets it} & \textbf{section}\\
+\midrule
+only the two official \code{.gz} files, no preprocessing & the batcher streams the decompressed bytes unchanged into the engine & 2, 4\\
+nine structured fields; bytes \code{-} $\to$ 0 & two regular expressions, applied inside each engine & 2, 5\\
+malformed records counted, not dropped & counted per batch, raw text stored in PostgreSQL & 2, 7\\
+user selects exactly one pipeline & \code{run -p <pipeline>}, interactive menu, web interface & 3, 11\\
+core processing in the selected technology & Pig scripts, Java jobs, HiveQL, aggregation pipelines; Python only moves bytes & 3, 5\\
+equivalent semantics across pipelines & one grammar, one batcher, one set of rules; checked against a test oracle & 6, 8\\
+results in PostgreSQL with pipeline, run ID, batch ID, time & three result tables, each row carries all four & 7\\
+report with pipeline, query, runtime, batch ID, batch size, average batch size & text, HTML and web report read from PostgreSQL & 7, 11\\
+batches of $N$ records, IDs from 1, partial last batch, average & one batcher for all engines & 4\\
+runtime from first read to final commit; same $N$ per experiment & $t_0$/$t_1$ in the controller; full experiment matrix & 4, 9\\
+compare correctness, runtime, difficulty, suitability & \TimedRuns{} timed runs and a comparison & 9, 10\\
+schema and load scripts & \code{sql/schema.sql}, \code{logetl/db.py}, \code{logetl/results.py} & 7\\
+\bottomrule
+\end{tabularx}
+\caption{Requirements of the statement and where they are met.}
+\label{tab:req}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash\ttfamily\footnotesize}p{5.4cm}@{}}
+\toprule
+& \textbf{definition} & \normalfont\small\textbf{output columns}\\
+\midrule
+Q1 & Daily Traffic Summary: for each log date and status code, the number of requests and the total bytes. & log\_date, status\_code, request\_count, total\_bytes\\
+Q2 & Top Requested Resources: the 20 resource paths with the most requests, with total bytes and the number of distinct
+hosts. & resource\_path, request\_count, total\_bytes, distinct\_host\_count\\
+Q3 & Hourly Error Analysis: for each log date and hour, requests with status 400--599, all requests, the error rate,
+and the number of distinct hosts with an error. & log\_date, log\_hour, error\_request\_count, total\_request\_count, error\_rate, distinct\_error\_hosts\\
+\bottomrule
+\end{tabularx}
+\caption{The three mandatory queries.}
+\label{tab:queries}
+\end{table}
+
+% ================================================================ 2
+\section{Dataset and parsing strategy}\label{sec:parsing}
+
+The input is the HTTP request log of the NASA Kennedy Space Center web server for July 1995 (1{,}891{,}715 lines) and
+August 1995 (1{,}569{,}898 lines), \TotalRecords{} lines in total. The tool decompresses the \code{.gz} files as a
+stream and never writes a cleaned copy. Each line is one request in the Common Log Format:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[every node/.style={font=\ttfamily\small, inner xsep=1.5pt, inner ysep=2pt, anchor=base west}]
+\node (a) at (0,0) {199.72.81.55};
+\node[right=0pt of a.base east, anchor=base west] (b) {- -};
+\node[right=0pt of b.base east, anchor=base west] (c) {[01/Jul/1995:00:00:01 -0400]};
+\node[right=0pt of c.base east, anchor=base west] (d) {"GET /history/apollo/ HTTP/1.0"};
+\node[right=0pt of d.base east, anchor=base west] (e) {200};
+\node[right=0pt of e.base east, anchor=base west] (f) {6245};
+\begin{scope}[every node/.style={font=\scriptsize\sffamily, align=center}]
+\draw[decorate,decoration={brace,mirror,amplitude=4pt},shared,thick] ([yshift=-3pt]a.south west) -- ([yshift=-3pt]a.south east) node[midway,below=4pt,text=shared] {host};
+\draw[decorate,decoration={brace,mirror,amplitude=4pt},muted,thick] ([yshift=-3pt]b.south west) -- ([yshift=-3pt]b.south east) node[midway,below=4pt,text=muted] {ident,\\user};
+\draw[decorate,decoration={brace,mirror,amplitude=4pt},shared,thick] ([yshift=-3pt]c.south west) -- ([yshift=-3pt]c.south east) node[midway,below=4pt,text=shared] {timestamp\\$\to$ \code{timestamp},\\\code{log\_date}, \code{log\_hour}};
+\draw[decorate,decoration={brace,mirror,amplitude=4pt},shared,thick] ([yshift=-3pt]d.south west) -- ([yshift=-3pt]d.south east) node[midway,below=4pt,text=shared] {request\\$\to$ \code{http\_method},\\\code{resource\_path}, \code{protocol\_version}};
+\draw[decorate,decoration={brace,mirror,amplitude=4pt},shared,thick] ([yshift=-3pt]e.south west) -- ([yshift=-3pt]e.south east) node[midway,below=4pt,text=shared] {status};
+\draw[decorate,decoration={brace,mirror,amplitude=4pt},shared,thick] ([yshift=-3pt]f.south west) -- ([yshift=-3pt]f.south east) node[midway,below=14pt,text=shared] {bytes};
+\end{scope}
+\end{tikzpicture}
+\caption{The first line of the July file and the nine fields every pipeline extracts from it.}
+\end{figure}
+
+Before designing the parser we profiled the raw files (\code{scripts/profile\_dataset.py}). Almost every line is
+regular; Table~\ref{tab:profile} lists the exceptions and the rule adopted for each. All timestamps carry the zone
+\code{-0400}; we keep the server's local time, so dates and hours match the log.
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}r >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{6.2cm}@{}}
+\toprule
+\textbf{lines} & \textbf{observation} & \textbf{rule}\\
+\midrule
+33{,}904 & bytes field is \code{-} (mostly 404 responses) & bytes $= 0$\\
+5{,}229 & request has no protocol, e.g.\ \code{"GET /ksc.html"} (HTTP/0.9 style) & protocol is NULL, record stays valid\\
+1{,}560 & request has spaces inside the path (4 or more tokens) & path = 2nd token, protocol searched later\\
+1{,}235 & protocol glued to a header: \code{HTTP/1.0From: <email>} & keep only the \code{HTTP/d.d} prefix\\
+32 & a double quote inside the request & request runs to the \emph{last} quote\\
+11 & no resource path at all (all status 400) & valid, counted in Q1 and Q3, not ranked in Q2\\
+7 & a \code{0x01} byte inside the line & read the whole line as one column (Hive, Section~\ref{sec:hive})\\
+1 & a truncated line: \code{alyssa.p} (last line of July) & \textbf{malformed}: counted, stored, not queried\\
+\bottomrule
+\end{tabularx}
+\caption{Irregular lines found by profiling the raw data, and how each is handled.}
+\label{tab:profile}
+\end{table}
+
+Splitting a line on spaces or quotes fails for several of these cases, so a line is described by \textbf{two regular
+expressions}. They are defined once, in \code{logetl/spec.py}, and copied verbatim into the Pig, Java, HiveQL and
+MongoDB code; a unit test (\code{tests/test\_spec\_consistency.py}) fails if any copy differs.
+
+\begin{lstlisting}[title={\sffamily\scriptsize\color{muted} logetl/spec.py (the first regex is one string, written in two parts)}]
+LINE_REGEX = (
+    r'(?s)^(\S+) \S+ \S+ \[(\d{2})/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/'
+    r'(\d{4}):(\d{2}):(\d{2}:\d{2}) [+-]\d{4}\] "(.*)" (\d{3})(?: (\d+|-))?\z'
+)
+REQUEST_REGEX = r'(?s)^\s*(?:(\S+)(?:\s+(\S+))?(?:.*?\s(HTTP/\d+\.\d+))?)?.*\z'
+\end{lstlisting}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=4mm, scale=0.92, every node/.append style={transform shape}]
+\node[box=muted] (raw) {raw line\\[-1pt]{\scriptsize\color{muted}bytes, untouched}};
+\node[draw=shared, fill=shared!7, diamond, aspect=2.2, inner sep=1pt, line width=0.7pt, font=\small\sffamily, align=center,
+      right=of raw] (dec) {whole line\\matches\\ LINE\_REGEX?};
+\node[box, right=9mm of dec] (req) {split the request\\with REQUEST\_REGEX\\[-1pt]{\scriptsize\color{muted}missing part $\to$ NULL}};
+\node[box, right=of req] (der) {derive fields\\[-1pt]{\scriptsize\color{muted}date, hour, month 01..12,}\\[-2pt]{\scriptsize\color{muted}bytes \code{-} $\to$ 0}};
+\node[box=mongo, right=of der] (ok) {\textbf{valid}\\record\\[-1pt]{\scriptsize\color{muted}9 fields}};
+\node[box=bad, below=8mm of dec] (bad) {\textbf{malformed}: counted, raw text kept,\\excluded from Q1--Q3};
+\draw[flow] (raw) -- (dec);
+\draw[flow] (dec) -- node[lbl, above] {yes} (req);
+\draw[flow] (req) -- (der);
+\draw[flow] (der) -- (ok);
+\draw[flow] (dec) -- node[lbl, right] {no} (bad);
+\end{tikzpicture}
+\caption{What happens to one line. The same steps run inside all four engines.}
+\end{figure}
+
+\begin{itemize}
+\item A record is \textbf{valid} only if the whole line matches \code{LINE\_REGEX}; otherwise it is
+  \textbf{malformed}: counted, raw text stored, left out of the queries.
+\item \code{REQUEST\_REGEX} always matches, and every part is optional, so an incomplete request gives NULL fields
+  instead of a lost record.
+\item Both expressions use only constructs that behave the same in Java regex (Pig, MapReduce, Hive) and PCRE
+  (MongoDB): \code{(?s)}, \code{\textbackslash S}, \code{\textbackslash d}, lazy \code{.*?} and \code{\textbackslash z}.
+\end{itemize}
+
+% ================================================================ 3
+\section{System architecture}\label{sec:arch}
+
+LogETL is one Python program with a command line, an interactive menu and a web interface. Only one part depends
+on the engine: a small \emph{adapter} class per engine, all with the same four methods. The controller, batcher,
+validator, loader, schema and reports are shared by every pipeline (Figure~\ref{fig:arch}).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=5mm and 6mm]
+\node[box=muted, minimum width=36mm] (ui) {interface\\[-1pt]{\scriptsize\color{muted}CLI \textperiodcentered{} menu \textperiodcentered{} web UI}};
+\node[box, below=of ui, minimum width=36mm] (ctl) {controller\\[-1pt]{\scriptsize\color{muted}run lock, timer, accounting}};
+\node[box, below=of ctl, minimum width=36mm] (bat) {batcher\\[-1pt]{\scriptsize\color{muted}the only reader of the input}};
+\node[box, below=of bat, minimum width=36mm] (ad) {engine adapter\\[-1pt]{\scriptsize\color{muted}raw lines in, result rows out}};
+\node[box, below=of ad, minimum width=36mm] (ld) {validator + loader\\[-1pt]{\scriptsize\color{muted}one transaction}};
+\node[box=muted, left=12mm of bat, minimum height=11mm] (files) {\code{Jul95.gz}\\\code{Aug95.gz}};
+\node[box=pig, right=16mm of ad, yshift=19mm, minimum width=54mm, align=left] (p) {\textbf{Pig} 0.17 \textperiodcentered{} {\scriptsize Pig Latin $\to$ MapReduce jobs}};
+\node[box=mr, below=2.5mm of p, minimum width=54mm, align=left] (m) {\textbf{MapReduce} \textperiodcentered{} {\scriptsize Java jobs on YARN}};
+\node[box=hive, below=2.5mm of m, minimum width=54mm, align=left] (h) {\textbf{Hive} 3.1.3 \textperiodcentered{} {\scriptsize HiveQL $\to$ MapReduce jobs}};
+\node[box=mongo, below=2.5mm of h, minimum width=54mm, align=left] (g) {\textbf{MongoDB} 8.0 \textperiodcentered{} {\scriptsize aggregation pipelines}};
+\node[box=pg, below=of ld, minimum width=36mm] (pg) {PostgreSQL 14\\[-1pt]{\scriptsize\color{muted}results + run metadata}};
+\node[box=muted, right=16mm of pg, minimum width=54mm] (rep) {report: text, HTML, web UI\\[-1pt]{\scriptsize\color{muted}reads only PostgreSQL}};
+\draw[flow] (ui) -- node[lbl,right,pos=0.3] {one pipeline, $N$} (ctl);
+\draw[flow] (ctl) -- (bat);
+\draw[flow] (files) -- node[lbl,above] {gunzip} (bat);
+\draw[flow] (bat) -- node[lbl,right] {batch $b$} (ad);
+\foreach \e in {p,m,h,g} \draw[flow] (ad.east) -- ++(6mm,0) |- (\e.west);
+\draw[flow] (ad) -- (ld);
+\draw[flow] (ld) -- (pg);
+\draw[flow] (pg) -- (rep);
+\begin{scope}[on background layer]
+\node[fit=(ctl)(ld), draw=shared!50, dashed, rounded corners=4pt, inner sep=5pt, label={[lbl,anchor=north east]north west:{Python: moves data}}] {};
+\node[fit=(p)(g), draw=muted!60, dashed, rounded corners=4pt, inner sep=5pt, label={[lbl,anchor=south]north:{engine: does all the work (user picks one)}}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Components of LogETL. Only the adapter and the engine change between pipelines.}
+\label{fig:arch}
+\end{figure}
+
+\textbf{Adapter interface} (\code{logetl/engines/base.py}). Every engine implements the same contract, so switching
+the backend changes nothing else:
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\code{check\_ready()} & the engine's services are up (YARN, HDFS, \code{mongod}); not timed\\
+\code{prepare(run)} & drop old staging, create tables or directories; not timed\\
+\code{process\_batch(run, batch)} & load the raw lines of batch $b$ into the engine and run its ETL; return valid and malformed counts\\
+\code{run\_query(run, Q, b)} & run Q1, Q2 or Q3 over batches $1..b$ inside the engine; return the result rows\\
+\end{tabularx}}
+
+The statement requires the core processing to run genuinely in the selected engine. Python therefore never parses,
+filters or groups a log line. The adapters are small (\PigAdapterLoc{}, \MrAdapterLoc{}, \HiveAdapterLoc{} and
+\MongoAdapterLoc{} lines of code for Pig, MapReduce, Hive and MongoDB, plus \HadoopCommonLoc{} lines shared by the three
+Hadoop adapters); the shared frame is \SharedLoc{} lines.
+
+\textbf{Deployment.} The whole stack runs on one laptop (Figure~\ref{fig:deploy}), so all measurements share the same
+hardware. Hadoop runs as a single-node cluster: HDFS and YARN are real, but there is only one worker.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=4mm and 4mm, every node/.append style={minimum height=10mm}]
+\node[box=muted] (br) {browser\\[-1pt]{\scriptsize\color{muted}Windows 11}};
+\node[box, right=8mm of br] (st) {web UI\\[-1pt]{\scriptsize\color{muted}Streamlit \textbf{:8501}}};
+\node[box, right=of st] (py) {LogETL\\[-1pt]{\scriptsize\color{muted}Python 3.10}};
+\node[box=pg, right=of py] (pg) {PostgreSQL 14\\[-1pt]{\scriptsize\color{muted}\textbf{:5432}}};
+\node[box=mongo, below=7mm of br, xshift=4mm] (mg) {MongoDB 8.0.16\\[-1pt]{\scriptsize\color{muted}\textbf{:27017}, 1 GB cache}};
+\node[box=pig, right=of mg] (pi) {Pig 0.17\\[-1pt]{\scriptsize\color{muted}client JVM}};
+\node[box=mr, right=of pi] (mj) {\code{logetl-mr.jar}\\[-1pt]{\scriptsize\color{muted}\code{hadoop jar}}};
+\node[box=hive, right=of mj] (hv) {Hive 3.1.3 CLI\\[-1pt]{\scriptsize\color{muted}Derby metastore}};
+\node[box=shared, below=6mm of mj, xshift=8mm, minimum width=78mm] (hd) {Hadoop 3.3.6, one node \textperiodcentered{} {\scriptsize HDFS \textbf{:9000} / UI \textbf{:9870} \textperiodcentered{} YARN UI \textbf{:8088}}};
+\draw[flow] (br) -- (st); \draw[flow] (st) -- (py); \draw[flow] (py) -- (pg);
+\foreach \e in {mg,pi,mj,hv} \draw[flow] (py.south) -- ++(0,-2mm) -| (\e.north);
+\foreach \e in {pi,mj,hv} \draw[flow] (\e.south) -- (\e.south |- hd.north);
+\begin{scope}[on background layer]
+\node[fit=(st)(pg)(mg)(hd), draw=shared!50, dashed, rounded corners=4pt, inner sep=6pt,
+      label={[lbl,anchor=south east]north east:{WSL2 \textperiodcentered{} Ubuntu 22.04 \textperiodcentered{} 9.7 GiB RAM \textperiodcentered{} AMD Ryzen 7 5800H}}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Deployment on one laptop, with the port of each service. Pig, the MapReduce jar and Hive are clients that
+submit jobs to the same YARN.}
+\label{fig:deploy}
+\end{figure}
+
+\textbf{One run, step by step.} Figure~\ref{fig:seq} follows one run through the components. The same sequence holds
+for every engine; only the messages to the engine differ in content.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.93mm,y=1mm, msg/.style={->, line width=0.6pt, draw=ink}, ret/.style={->, dashed, line width=0.6pt, draw=muted},
+  ml/.style={font=\scriptsize\sffamily, above, inner sep=1pt, fill=white}]
+\foreach \x/\n/\c in {0/interface/muted, 28/controller/shared, 56/batcher/shared, 84/adapter/shared, 116/engine/hive, 150/PostgreSQL/pg}{
+  \node[box=\c, minimum width=22mm] at (\x,0) {\n};
+  \draw[rule, line width=0.8pt] (\x,-4) -- (\x,-96);
+}
+\draw[msg] (0,-9) -- node[ml] {run(pipeline, $N$)} (28,-9);
+\draw[msg] (28,-14) -- node[ml, pos=0.75] {INSERT etl\_run (RUNNING)} (150,-14);
+\draw[msg] (28,-19) -- node[ml] {check\_ready, prepare} (84,-19);
+\draw[msg] (28,-25) -- node[ml] {open the \code{.gz} files} (56,-25);
+% loop frame
+\draw[shared, rounded corners=2pt] (22,-28.5) rectangle (156,-61);
+\node[font=\scriptsize\sffamily\bfseries, text=shared, anchor=north east, fill=shared!10, rounded corners=1pt] at (156,-28.5) {loop: batch $b = 1..k$};
+\draw[ret] (56,-34) -- node[ml] {batch $b$: $\le N$ raw lines} (28,-34);
+\draw[msg] (28,-39) -- node[ml] {process\_batch($b$)} (84,-39);
+\draw[msg] (84,-44) -- node[ml] {raw bytes + ETL script} (116,-44);
+\draw[ret] (116,-49) -- node[ml] {valid, malformed} (84,-49);
+\draw[ret] (84,-53) -- node[ml] {counts} (28,-53);
+\draw[msg] (28,-58) -- node[ml, pos=0.75] {INSERT etl\_batch $b$ \ (valid + malformed = lines?)} (150,-58);
+\draw[msg] (28,-67) -- node[ml] {run\_query(Q1..Q3, $k$)} (84,-67);
+\draw[msg] (84,-72) -- node[ml] {query scripts, batches $1..k$} (116,-72);
+\draw[ret] (116,-77) -- node[ml] {result rows} (84,-77);
+\draw[ret] (84,-81) -- node[ml] {rows} (28,-81);
+\draw[msg] (28,-86) -- node[ml, pos=0.72] {validate; INSERT Q1--Q3 rows; etl\_run = SUCCESS; COMMIT} (150,-86);
+\draw[msg] (0,-93) -- node[ml, pos=0.25] {report: read results + metadata (not timed)} (150,-93);
+% timed bracket
+\draw[shared, line width=1pt] (-5,-25) -- (-5,-86);
+\draw[shared, line width=1pt] (-6.5,-25) -- (-3.5,-25); \draw[shared, line width=1pt] (-6.5,-86) -- (-3.5,-86);
+\node[tag=shared, anchor=east] at (-6.5,-25) {$t_0$};
+\node[tag=shared, anchor=east] at (-6.5,-86) {$t_1$};
+\node[lbl, rotate=90, text=shared] at (-9,-55) {\textbf{timed section}};
+\end{tikzpicture}
+\caption{Sequence of one run. The runtime is $t_1 - t_0$: from opening the input to the final commit. Readiness
+checks, preparation and the report are outside it, as the statement requires.}
+\label{fig:seq}
+\end{figure}
+
+% ================================================================ 4
+\section{Batching and the ETL workflow}\label{sec:batch}
+
+\begin{keybox}[title={Why batch at all?}]
+\begin{itemize}[leftmargin=1.1em]
+\item \textbf{The statement requires it.} ``The tool must process the input in batches. The meaning of batch size in
+  this project is the number of input log records processed in one batch.'' Batch IDs start at 1, a smaller last
+  batch still counts, and the report must show the batch size and the average batch size.
+\item \textbf{It is a variable of the comparison.} The statement asks us to compare the pipelines on \emph{batching
+  behaviour}, and fixes the same $N$ for all pipelines within an experiment. Section~\ref{sec:results} varies $N$ from
+  1{,}000{,}000 down to 100{,}000.
+\item \textbf{It models how logs arrive.} A web server writes its log continuously; an ETL tool loads it chunk by
+  chunk rather than all at once. Each batch is one such chunk, and each engine step handles at most $N$ lines.
+\item \textbf{It must not change the answer.} Results are identical at every $N$ (Section~\ref{sec:equiv}); only
+  the runtime changes. Section~\ref{sec:results} shows by how much: each extra batch costs a Hadoop engine
+  \MrSlope--\HiveSlope{} s of fixed start-up, and MongoDB under one second.
+\end{itemize}
+\end{keybox}
+
+\subsection{Batching}
+The batcher (\code{logetl/batcher.py}) reads both files in order (July, then August) and cuts them into batches of $N$
+lines with IDs $1, 2, 3, \dots$; only the last batch may be smaller. The same batcher feeds every engine, so all
+pipelines receive byte-identical batches, the same number of batches and the same average batch size.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.042mm, y=1mm]   % x unit = 1,000 lines: 1,000,000 lines = 42 mm
+\def\H{8}
+\foreach \s/\l/\id/\txt in {0/1000/1/{1{,}000{,}000}, 1000/1000/2/{1{,}000{,}000}, 2000/1000/3/{1{,}000{,}000}, 3000/461.613/4/{461{,}613}}{
+  \draw[draw=shared, fill=shared!12, line width=0.6pt] (\s,0) rectangle ++(\l,\H);
+  \node[font=\small\sffamily\bfseries, text=shared] at (\s+\l/2,\H/2+1.3) {batch \id};
+  \node[font=\scriptsize\sffamily, text=muted] at (\s+\l/2,\H/2-1.8) {\txt{} lines};
+}
+\draw[bad, line width=0.9pt, dashed] (1891.715,-2.5) -- (1891.715,\H+2.5);
+\node[font=\scriptsize\sffamily, text=bad, anchor=south] at (1891.715,\H+2.5) {July ends, August begins (line 1{,}891{,}715 = \code{alyssa.p}, malformed)};
+\draw[|<->|, muted] (0,-4) -- node[lbl, fill=white] {\TotalRecords{} lines, $N = 1{,}000{,}000$ $\Rightarrow$ \BatchesA{} batches, average \AvgBatchA} (3461.613,-4);
+\end{tikzpicture}
+\caption{Batching at $N = 1{,}000{,}000$. Batch 2 crosses the file boundary; IDs simply continue.}
+\end{figure}
+
+\begin{center}\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{batch size $N$} & 1{,}000{,}000 & 500{,}000 & 250{,}000 & 100{,}000\\
+\midrule
+number of batches $k$ & \BatchesA & \BatchesB & \BatchesC & \BatchesD\\
+average batch size = \TotalRecords{} / $k$ & \AvgBatchA & \AvgBatchB & \AvgBatchC & \AvgBatchD\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Results across batches.} Per-batch counts could simply be added, but distinct hosts and a top-20 list cannot:
+a host seen in two batches would be counted twice, and the 21st path of one batch may be in the overall top 20. Every
+query therefore runs over \emph{all} parsed batches $1..b$, and a stored result row with \code{batch\_id} $= b$
+covers batches 1 to $b$. The final result carries the ID of the last batch, $k$. Parsed records stay inside the
+engine (HDFS files, a Hive table, a MongoDB collection), so no batch is ever parsed twice.
+
+\subsection{ETL workflow and the timed section}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=4mm]
+\tikzset{every node/.append style={minimum height=13mm}}
+\node[box=muted] (prep) {prepare\\[-1pt]{\scriptsize\color{muted}drop old staging,}\\[-2pt]{\scriptsize\color{muted}create tables}};
+\node[box, right=7mm of prep] (e) {\textbf{Extract}\\[-1pt]{\scriptsize\color{muted}raw batch $b$}\\[-2pt]{\scriptsize\color{muted}into the engine}};
+\node[box, right=of e] (t) {\textbf{Transform}\\[-1pt]{\scriptsize\color{muted}parse + split}\\[-2pt]{\scriptsize\color{muted}inside the engine}};
+\node[box, right=7mm of t] (q) {\textbf{Query}\\[-1pt]{\scriptsize\color{muted}Q1, Q2, Q3 over}\\[-2pt]{\scriptsize\color{muted}batches $1..k$}};
+\node[box=pg, right=of q] (l) {\textbf{Load}\\[-1pt]{\scriptsize\color{muted}validate, one}\\[-2pt]{\scriptsize\color{muted}transaction}};
+\node[box=muted, right=7mm of l] (r) {report};
+\tikzset{every node/.append style={minimum height=0mm}}
+\draw[flow] (prep) -- (e); \draw[flow] (e) -- (t); \draw[flow] (t) -- (q); \draw[flow] (q) -- (l); \draw[flow] (l) -- (r);
+\draw[flow, shared] (t.north) -- ++(0,4mm) -| node[lbl, pos=0.25, above] {next batch, $b = 1..k$} (e.north);
+\coordinate (t0) at ($(prep.east)!0.5!(e.west)$);
+\coordinate (t1) at ($(l.east)!0.5!(r.west)$);
+\draw[shared, line width=1pt] (t0 |- 0,-9mm) -- (t0 |- 0,9mm);
+\draw[shared, line width=1pt] (t1 |- 0,-9mm) -- (t1 |- 0,9mm);
+\draw[<->, shared, line width=0.8pt] ($(t0 |- 0,-11mm)$) -- node[lbl, fill=white, text=shared] {\textbf{timed}: runtime $= t_1 - t_0$} ($(t1 |- 0,-11mm)$);
+\node[tag=shared, above] at (t0 |- 0,9mm) {$t_0$};
+\node[tag=shared, above] at (t1 |- 0,9mm) {$t_1$};
+\end{tikzpicture}
+\caption{The ETL workflow of one run, identical for all four engines.}
+\end{figure}
+
+After every batch the controller checks that valid + malformed = lines in the batch, so a lost line stops the run
+instead of producing a wrong result. The loader writes all Q1, Q2 and Q3 rows in one transaction; a failed run is
+stored as \code{FAILED} with its error message and never appears as a result.
+
+% ================================================================ 5
+\section{The four pipelines}\label{sec:pipes}
+
+The four engines receive the same raw batches and run the same logic, but each expresses it in its own paradigm.
+Table~\ref{tab:glance} puts them side by side; the subsections show how each one works.
+
+\begin{table}[h]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{2.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+& \textcolor{pig}{Pig} & \textcolor{mr}{MapReduce} & \textcolor{hive}{Hive} & \textcolor{mongo}{MongoDB}\\
+\midrule
+model & dataflow script, compiled to MapReduce jobs & Java map / combine / reduce code & SQL, compiled to MapReduce jobs & aggregation stages (JSON) in one server process\\
+raw batch & HDFS file & HDFS file & HDFS file = partition of an external table & documents in a staging collection\\
+parsed data & TSV files per batch & TSV files per batch & ORC table, partition per batch & one collection, index on \{batch\_id, is\_valid\}\\
+malformed lines & own output directory & own output directory & \code{malformed\_logs} table & \code{is\_valid: false} documents\\
+distinct hosts & nested \code{DISTINCT} & secondary sort, $O(1)$ memory & \code{COUNT(DISTINCT host)} & two \code{\$group} stages\\
+top 20 & \code{ORDER} + \code{LIMIT} & local top 20 per mapper, one reducer & \code{ORDER BY \dots{} LIMIT 20} & \code{\$sort} + \code{\$limit}\\
+fixed cost per step & Pig JVM, plan, YARN job & client JVM, YARN job & Hive JVM, metastore, YARN job & none (server already running)\\
+code (lines) & \PigLoc{} (4 scripts) & \MrLoc{} (8 classes) & \HiveLoc{} (5 scripts) & \MongoLoc{} (4 JSON files)\\
+\bottomrule
+\end{tabularx}
+\caption{The four pipelines at a glance. Lines of code exclude blank and comment lines (\code{make\_report\_numbers.py}).}
+\label{tab:glance}
+\end{table}
+
+\subsection{MongoDB: aggregation pipelines in the database}\label{sec:mongo}
+
+The MongoDB logic is four JSON files of aggregation stages (\code{pipelines/mongodb/}): one for the ETL and one per
+query. The adapter inserts the raw lines and runs these pipelines inside the MongoDB server.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=5mm, doc/.style={box=mongo, align=left, font=\scriptsize\ttfamily}]
+\node[doc] (stage) {%
+{\sffamily\small\bfseries r00018\_stage}\\[2pt]
+\{ \_id: 1, batch\_id: 1,\\
+\ \ raw: "199.72.81.55 - - [01/\\
+\ \ Jul/1995:00:00:01 -0400]\\
+\ \ \textbackslash"GET /history/apollo/\\
+\ \ HTTP/1.0\textbackslash" 200 6245" \}};
+\node[box, right=7mm of stage, align=left] (etl) {\textbf{etl\_parse\_batch.json}\\[2pt]
+{\scriptsize\textbf{1} \code{\$project}: \code{\$regexFind}}\\[-1pt]
+{\scriptsize\phantom{\textbf{1}} with LINE\_REGEX}\\[1pt]
+{\scriptsize\textbf{2} \code{\$replaceWith} + \code{\$cond}:}\\[-1pt]
+{\scriptsize\phantom{\textbf{2}} no match $\to$ malformed doc,}\\[-1pt]
+{\scriptsize\phantom{\textbf{2}} else the 9 typed fields}\\[1pt]
+{\scriptsize\textbf{3} \code{\$merge} into the run's}\\[-1pt]
+{\scriptsize\phantom{\textbf{3}} parsed collection}};
+\node[doc, right=7mm of etl] (parsed) {%
+{\sffamily\small\bfseries r00018\_parsed}\\[2pt]
+\{ \_id: 1, batch\_id: 1,\\
+\ \ is\_valid: true,\\
+\ \ host: "199.72.81.55",\\
+\ \ log\_date: "1995-07-01",\\
+\ \ log\_hour: 0, status\_code: 200,\\
+\ \ http\_method: "GET",\\
+\ \ resource\_path: "/history/apollo/",\\
+\ \ bytes\_transferred: 6245, ... \}\\[3pt]
+\{ \_id: 1891715, batch\_id: 2,\\
+\ \ is\_valid: false, raw: "alyssa.p" \}};
+\draw[flow] (stage) -- (etl);
+\draw[flow] (etl) -- (parsed);
+\node[lbl, below=1mm of stage] {raw lines via \code{insert\_many},\\dropped after each batch};
+\node[lbl, below=1mm of parsed] {one collection per run,\\index \{batch\_id, is\_valid\}};
+\end{tikzpicture}
+\caption{The MongoDB ETL for one batch (document model), shown with the first and the malformed line of a run at
+$N = 1{,}000{,}000$.}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Extract.} The raw lines of a batch are inserted unchanged into a staging collection, because an
+  aggregation can only read from a collection.
+\item \textbf{Transform.} \code{etl\_parse\_batch.json} applies the regular expressions, converts the types, sets
+  bytes \code{-} to 0 and merges the result into the run's parsed collection, where valid and malformed records are
+  told apart by \code{is\_valid}.
+\item \textbf{Queries} are pipelines of \code{\$match}, \code{\$group}, \code{\$project}, \code{\$sort} and
+  \code{\$limit} over the parsed collection. Nothing starts per step: the server is already running.
+\end{itemize}
+
+\subsection{Hive: SQL compiled to MapReduce}\label{sec:hive}
+
+The Hive logic is five HiveQL files (\code{pipelines/hive/}): table definitions, the ETL and one file per query. The
+adapter writes each raw batch to HDFS and runs the scripts with \code{hive -f}; Hive compiles every statement into
+MapReduce jobs that YARN executes.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=5mm]
+\tikzset{every node/.append style={minimum height=15mm}}
+\node[box=muted] (hdfs) {HDFS file\\[-1pt]{\scriptsize\color{muted}raw batch,}\\[-2pt]{\scriptsize\color{muted}bytes unchanged}};
+\node[box=hive, right=19mm of hdfs] (raw) {\textbf{raw\_logs}\\[-1pt]{\scriptsize EXTERNAL table,}\\[-2pt]{\scriptsize one column \code{line},}\\[-2pt]{\scriptsize RegexSerDe \code{(?s)(.*)}}};
+\node[box, right=8mm of raw] (ins) {\textbf{etl\_batch.hql}\\[-1pt]{\scriptsize one scan: \code{RLIKE} +}\\[-2pt]{\scriptsize \code{regexp\_extract},}\\[-2pt]{\scriptsize three INSERTs}};
+\tikzset{every node/.append style={minimum height=0mm}}
+\node[box=hive, right=10mm of ins, yshift=9mm, minimum width=32mm] (p) {\textbf{parsed\_logs} {\scriptsize(ORC)}};
+\node[box=hive, right=10mm of ins, minimum width=32mm] (mf) {\textbf{malformed\_logs} {\scriptsize(ORC)}};
+\node[box=hive, right=10mm of ins, yshift=-9mm, minimum width=32mm] (bs) {\textbf{batch\_stats} {\scriptsize(ORC)}};
+\draw[flow] (hdfs) -- node[lbl, above=1mm, align=center] {ADD\\PARTITION} (raw);
+\draw[flow] (raw) -- (ins);
+\draw[flow] (ins.east) -- ++(4mm,0) |- (p.west);
+\draw[flow] (ins.east) -- (mf.west);
+\draw[flow] (ins.east) -- ++(4mm,0) |- (bs.west);
+\end{tikzpicture}
+\caption{The Hive ETL for one batch. Every table is partitioned by (run\_tag, batch\_id); adding a batch is a
+metadata call, nothing is copied.}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Raw table.} \code{raw\_logs} has a single column holding the whole line. Hive's default text format
+  would split lines at the byte \code{0x01}, which occurs in seven real lines; one column keeps Hive's view of every
+  line identical to the other engines'.
+\item \textbf{ETL.} \code{etl\_batch.hql} reads the batch once and writes valid records, malformed lines and the
+  batch counts in one multi-insert statement.
+\item \textbf{Storage.} The parsed table is ORC (columnar) and partitioned by run and batch, so a query over batches
+  $1..b$ reads only those partitions and only the columns it needs.
+\item \textbf{Jobs.} \code{EXPLAIN} shows one MapReduce job per batch ETL, one each for Q1 and Q3 and two for Q2
+  (aggregate, then a single reducer that sorts and keeps 20). A run at $N = 1{,}000{,}000$ starts 7 Hive sessions and
+  8 YARN jobs.
+\end{itemize}
+
+\subsection{MapReduce: hand-written Java jobs}\label{sec:mr}
+
+The MapReduce pipeline is eight Java classes (\code{pipelines/mapreduce/src/}), packed into \code{logetl-mr.jar}
+before the timed section. The adapter writes each batch to HDFS and submits the jobs with \code{hadoop jar}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=4mm and 5mm, file/.style={box=muted, font=\scriptsize\sffamily}, job/.style={box=mr, font=\scriptsize\sffamily}]
+\node[file] (r1) {raw/batch\_1};
+\node[file, below=2mm of r1] (r2) {raw/batch\_2};
+\node[font=\scriptsize, below=0mm of r2] (rd) {$\vdots$};
+\node[file, below=0mm of rd] (rk) {raw/batch\_$k$};
+\node[job, right=of r1] (p1) {ParseBatchJob\\map-only};
+\node[job, right=of r2] (p2) {ParseBatchJob};
+\node[job, right=of rk] (pk) {ParseBatchJob};
+\node[file, right=of p1] (o1) {parsed/batch\_1};
+\node[file, right=of p2] (o2) {parsed/batch\_2};
+\node[file, right=of pk] (ok) {parsed/batch\_$k$};
+\foreach \i in {1,2,k} {\draw[flow] (r\i) -- (p\i); \draw[flow] (p\i) -- (o\i);}
+\node[job, right=12mm of o1] (q1) {Q1 DailyTrafficJob\\{\tiny combiner, 2 reducers}};
+\node[job, right=12mm of o2, yshift=-2mm] (q2a) {Q2a aggregate per path\\{\tiny secondary sort, 2 reducers}};
+\node[job, right=4mm of q2a] (q2b) {Q2b top 20\\{\tiny 1 reducer}};
+\node[job, right=12mm of ok] (q3) {Q3 HourlyErrorsJob\\{\tiny secondary sort, 2 reducers}};
+\coordinate (bus) at ($(o2.east)+(5mm,0)$);
+\draw[line width=0.7pt, muted] (o1.east) -- (o1.east -| bus) (o2.east) -- (bus) (ok.east) -- (ok.east -| bus);
+\draw[line width=0.7pt, muted] (o1.east -| bus) -- (ok.east -| bus);
+\draw[flow] (o1.east -| bus) -- (q1.west);
+\draw[flow] (q2a.west -| bus) -- (q2a.west);
+\draw[flow] (ok.east -| bus) -- (q3.west);
+\draw[flow] (q2a) -- (q2b);
+\node[lbl, above=0.5mm of p1] {one job per batch: regex parse; malformed lines to their own output};
+\node[lbl, below=1mm of q3] {each query job reads the parsed output of batches $1..k$};
+\begin{scope}[on background layer]
+\node[fit=(q1)(q2b)(q3), draw=mr!40, dashed, rounded corners=4pt, inner sep=4pt] {};
+\end{scope}
+\end{tikzpicture}
+\caption{The MapReduce job graph of one run: $k$ parse jobs, then four query jobs. At $N = 1{,}000{,}000$ this is
+4 + 4 = 8 YARN jobs.}
+\label{fig:mrdag}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{ETL} is a map-only job: classifying a line needs no shuffle. Counters \code{TOTAL}, \code{VALID} and
+  \code{MALFORMED} give the batch accounting; \code{MultipleOutputs} splits valid and malformed lines.
+\item \textbf{Combiners} pre-aggregate (count, bytes) on the map side, so the shuffle moves partial sums, not one
+  record per request.
+\item \textbf{Distinct hosts without a set in memory.} Q2 and Q3 use a \emph{secondary sort}: the map key is
+  (group, host); the partitioner and grouping comparator look only at the group, so one reduce call receives a whole
+  group with its hosts \emph{sorted}. Every change of host is one more distinct host (Figure~\ref{fig:secsort}).
+\item \textbf{Top 20.} Each mapper of Q2b keeps its local top 20 in a \code{TreeSet} and emits it at the end; one
+  reducer merges them, breaking ties by path.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm, k/.style={font=\scriptsize\ttfamily, anchor=west, inner sep=1pt}]
+\node[tag=mr, anchor=west] at (0,8) {map output (path, host) $\to$ (1, bytes)};
+\foreach \t [count=\i] in {{/a\ \ h2 $\to$ (1, 900)}, {/b\ \ h3 $\to$ (1, 120)}, {/a\ \ h1 $\to$ (1, 900)}, {/a\ \ h2 $\to$ (1, 900)}}
+  \node[k] at (0,8-5*\i) {\t};
+\draw[flow] (36,-6) -- node[lbl, above] {combine,}  node[lbl, below] {shuffle, sort} (56,-6);
+\node[tag=mr, anchor=west] at (58,8) {reduce call for \code{/a} (hosts sorted)};
+\node[k] at (58,3) {/a h1 (1, 900)\ \ \textcolor{mr}{host changes: 1}};
+\node[k] at (58,-2) {/a h2 (2, 1800)\ \textcolor{mr}{host changes: 2}};
+\node[k] at (58,-9) {$\Rightarrow$ /a: 3 requests, 2{,}700 bytes, \textbf{2 distinct hosts}};
+\node[tag=mr, anchor=west] at (122,8) {reduce call for \code{/b}};
+\node[k] at (122,3) {/b h3 (1, 120)};
+\node[k] at (122,-9) {$\Rightarrow$ 1, 120, \textbf{1}};
+\end{tikzpicture}
+\caption{Secondary sort in Q2a, on four sample records. The combiner has summed the two \code{(/a, h2)} records; the
+reducer counts host changes, so its memory does not grow with the number of hosts.}
+\label{fig:secsort}
+\end{figure}
+
+\subsection{Pig: a dataflow script}\label{sec:pig}
+
+The Pig logic is four Pig Latin scripts (\code{pipelines/pig/}); the adapter runs each with
+\code{pig -x mapreduce -f}, passing paths and the batch ID as parameters. Pig compiles every script into MapReduce
+jobs on the same YARN.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=3.5mm, op/.style={box=pig, font=\scriptsize\sffamily}]
+\node[op] (ld) {\textbf{LOAD}\\TextLoader\\{\tiny one chararray / line}};
+\node[op, right=of ld] (rx) {\textbf{FOREACH}\\\code{REGEX\_EXTRACT\_ALL}\\{\tiny LINE\_REGEX, once}};
+\node[op, right=of rx] (sp) {\textbf{SPLIT}\\{\tiny tuple NULL?}};
+\node[op, right=17mm of sp, yshift=8mm] (fl) {\textbf{FOREACH} \code{FLATTEN}\\{\tiny month CASE, REQUEST\_REGEX,}\\[-2pt]{\tiny casts, bytes \code{-} $\to$ 0}};
+\node[op, right=of fl] (st) {\textbf{STORE}\\parsed/};
+\node[op, right=17mm of sp, yshift=-10mm, fill=bad!7, draw=bad] (ml) {\textbf{STORE} malformed/\\{\tiny raw line kept}};
+\node[op, below=5mm of rx] (gr) {\textbf{GROUP ALL}\\{\tiny COUNT\_STAR, SUM(ok)}};
+\node[op, right=of gr] (ss) {\textbf{STORE}\\stats/};
+\draw[flow] (ld) -- (rx); \draw[flow] (rx) -- (sp);
+\draw[flow] (sp.east) -- ++(3mm,0) |- (fl.west);
+\draw[flow] (sp.east) -- ++(3mm,0) |- (ml.west);
+\node[lbl, anchor=west] at ($(sp.east)+(3.5mm,4mm)$) {valid};
+\node[lbl, anchor=west] at ($(sp.east)+(3.5mm,-4mm)$) {malformed};
+\draw[flow] (fl) -- (st);
+\draw[flow] (rx) -- (gr); \draw[flow] (gr) -- (ss);
+\end{tikzpicture}
+\caption{The Pig ETL for one batch (\code{etl\_batch.pig}). The adapter reads \code{stats/} for the batch accounting.}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{Match once.} \code{REGEX\_EXTRACT\_ALL} returns every capture group of one match, so each regex appears
+  only once; a NULL tuple marks a malformed line, and \code{SPLIT} sends it to its own output.
+\item \textbf{Exact distinct counts} with a nested \code{DISTINCT} inside \code{FOREACH}, no user-defined function.
+\item \code{COUNT\_STAR} and \code{SUM} are algebraic, so Pig adds a combiner for Q1 and the batch statistics.
+\end{itemize}
+
+% ================================================================ 6
+\section{Query implementation}\label{sec:queries}
+
+Each query is first reduced to a small \emph{logical plan}: which rows, grouped by what, measured how, ranked how.
+The plan is then written in each engine's language. Table~\ref{tab:constructs} gives the correspondence, and
+Figure~\ref{fig:q2four} shows Q2, the hardest of the three, in all four.
+
+\begin{table}[h]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{logical step} & \textcolor{pig}{\textbf{Pig}} & \textcolor{mr}{\textbf{MapReduce}} & \textcolor{hive}{\textbf{Hive}} & \textcolor{mongo}{\textbf{MongoDB}}\\
+\midrule
+valid rows of batches $1..b$ & \code{LOAD} parsed dirs $1..b$ & input paths $1..b$ & \code{WHERE run\_tag AND batch\_id <= b} & \code{\$match}\\
+group & \code{GROUP BY} & map key & \code{GROUP BY} & \code{\$group \_id}\\
+count, sum & \code{COUNT\_STAR}, \code{SUM} & combiner + reducer sums & \code{COUNT(*)}, \code{SUM} & \code{\$sum}\\
+distinct hosts & nested \code{DISTINCT} & secondary sort & \code{COUNT(DISTINCT host)} & two \code{\$group} stages\\
+errors 400--599 inside the measure & nested \code{FILTER} & flag in the map value & \code{SUM(CASE \dots)} & \code{\$sum} of \code{\$cond}\\
+top 20, ties by path & \code{ORDER \dots{} LIMIT 20} & local top 20, one reducer & \code{ORDER BY \dots{} LIMIT 20} & \code{\$sort}, \code{\$limit}\\
+\bottomrule
+\end{tabularx}
+\caption{The same logical steps in the four languages.}
+\label{tab:constructs}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\begin{minipage}[t]{0.49\textwidth}
+\begin{lstlisting}[language=HQL, title={\sffamily\scriptsize\color{hive}\textbf{Hive} \textperiodcentered{} q2\_top\_resources.hql}]
+SELECT resource_path,
+       COUNT(*)               AS request_count,
+       SUM(bytes_transferred) AS total_bytes,
+       COUNT(DISTINCT host)   AS distinct_host_count
+FROM parsed_logs
+WHERE run_tag = '${hivevar:RUN_TAG}'
+  AND batch_id <= ${hivevar:MAX_BATCH}
+  AND resource_path IS NOT NULL
+GROUP BY resource_path
+ORDER BY request_count DESC, resource_path ASC
+LIMIT 20;
+\end{lstlisting}
+\begin{lstlisting}[language=Pig, title={\sffamily\scriptsize\color{pig}\textbf{Pig} \textperiodcentered{} q2\_top\_resources.pig}]
+with_path = FILTER parsed
+            BY resource_path IS NOT NULL;
+by_path   = GROUP with_path BY resource_path;
+per_path  = FOREACH by_path {
+    hosts = DISTINCT with_path.host;
+    GENERATE group AS resource_path,
+      COUNT_STAR(with_path) AS request_count,
+      SUM(with_path.bytes_transferred) AS total_bytes,
+      COUNT_STAR(hosts) AS distinct_host_count; };
+ranked = ORDER per_path BY request_count DESC,
+                           resource_path ASC;
+top20  = LIMIT ranked 20;
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\begin{lstlisting}[title={\sffamily\scriptsize\color{mongo}\textbf{MongoDB} \textperiodcentered{} q2\_top\_resources.json}]
+{"$match": "__MATCH__"},
+{"$match": {"resource_path": {"$ne": null}}},
+{"$group": {"_id": {"p": "$resource_path",
+                    "h": "$host"},
+    "c": {"$sum": 1},
+    "b": {"$sum": "$bytes_transferred"}}},
+{"$group": {"_id": "$_id.p",
+    "request_count": {"$sum": "$c"},
+    "total_bytes": {"$sum": "$b"},
+    "distinct_host_count": {"$sum": 1}}},
+{"$sort": {"request_count": -1, "_id": 1}},
+{"$limit": 20}
+\end{lstlisting}
+\begin{lstlisting}[language=JavaS, title={\sffamily\scriptsize\color{mr}\textbf{MapReduce} \textperiodcentered{} TopResourcesJob.AggReduce}]
+// key = path \t host, grouped by path, hosts sorted
+for (LongPairWritable v : vals) {
+    String host = CompositeKey.member(key);
+    if (!host.equals(prevHost)) {
+        distinct++;
+        prevHost = host;
+    }
+    n += v.getA();      // requests
+    b += v.getB();      // bytes
+}
+// then Q2b: local top 20 per mapper, 1 reducer
+\end{lstlisting}
+\end{minipage}
+\caption{Q2 in the four pipelines (shortened: input and output lines omitted). \code{\_\_MATCH\_\_} is replaced by
+\code{\{is\_valid: true\}} plus the batch filter.}
+\label{fig:q2four}
+\end{figure}
+
+\textbf{Q3: where the error condition goes.} Filtering errors in \code{WHERE} would remove every successful request
+before grouping: the total and the error rate would be wrong, and hours without errors would disappear. The condition
+therefore goes inside the measure, in every engine (Figure~\ref{fig:q3}).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\node[box=bad, text width=68mm, align=left, anchor=north west] (w) at (0,0) {\textbf{wrong}: \code{WHERE status BETWEEN 400 AND 599}\\[2pt]
+{\scriptsize\begin{tabular}{@{}llll@{}} hour & errors & total & rate\\\hline 07-01 10h & 2 & \textcolor{bad}{2} & \textcolor{bad}{1.0}\\ 07-01 11h & \multicolumn{3}{l}{\textcolor{bad}{row missing}}\\ 07-02 09h & 1 & \textcolor{bad}{1} & \textcolor{bad}{1.0}\end{tabular}}};
+\node[box=mongo, text width=68mm, align=left, anchor=north west] (r) at ($(w.north east)+(7mm,0)$) {\textbf{right}: \code{SUM(CASE \dots{} THEN 1 ELSE 0 END)}\\[2pt]
+{\scriptsize\begin{tabular}{@{}llll@{}} hour & errors & total & rate\\\hline 07-01 10h & 2 & 5 & 0.4\\ 07-01 11h & 0 & 1 & 0.0\\ 07-02 09h & 1 & 2 & 0.5\end{tabular}}};
+\end{tikzpicture}
+\caption{Q3 on eight sample lines. Only the second version keeps all requests in the total.}
+\label{fig:q3}
+\end{figure}
+
+\begin{lstlisting}[language=HQL, title={\sffamily\scriptsize\color{muted} pipelines/hive/q3\_hourly\_errors.hql (the INSERT OVERWRITE DIRECTORY line omitted)}]
+SELECT log_date, log_hour,
+       SUM(CASE WHEN status_code BETWEEN 400 AND 599 THEN 1 ELSE 0 END)          AS error_request_count,
+       COUNT(*)                                                                 AS total_request_count,
+       CAST(SUM(CASE WHEN status_code BETWEEN 400 AND 599 THEN 1 ELSE 0 END) AS DOUBLE)
+         / CAST(COUNT(*) AS DOUBLE)                                             AS error_rate,
+       COUNT(DISTINCT CASE WHEN status_code BETWEEN 400 AND 599 THEN host END)  AS distinct_error_hosts
+FROM parsed_logs
+WHERE run_tag = '${hivevar:RUN_TAG}' AND batch_id <= ${hivevar:MAX_BATCH}
+GROUP BY log_date, log_hour;
+\end{lstlisting}
+
+In the last column the \code{CASE} has no \code{ELSE}, so non-error rows give NULL, which \code{COUNT(DISTINCT)}
+ignores: only hosts with at least one error are counted. Pig does the same with a nested \code{FILTER} before its
+\code{DISTINCT}, MapReduce with an error flag in the map value, MongoDB with \code{\$cond}. Q2 ranks by request count
+and breaks ties by path, so every engine returns the same 20 rows.
+
+% ================================================================ 7
+\section{Reporting schema and loading}\label{sec:schema}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  tbl/.style={draw=#1, fill=white, rounded corners=2pt, line width=0.7pt, align=left, font=\scriptsize\sffamily,
+              inner sep=3pt, text width=38mm}]
+\node[tbl=pg, text width=44mm] (run) {%
+{\small\bfseries\color{pg} etl\_run}\hfill{\color{muted}one row per run}\\[2pt]
+\textbf{run\_id} (PK) \textperiodcentered{} pipeline \textperiodcentered{} status\\
+batch\_size \textperiodcentered{} num\_batches\\
+avg\_batch\_size\\
+total / valid / malformed records\\
+started\_at ($t_0$) \textperiodcentered{} finished\_at ($t_1$)\\
+runtime\_seconds \textperiodcentered{} label};
+\node[tbl=shared, left=8mm of run.north west, anchor=north east, text width=37mm] (b) {%
+{\small\bfseries\color{shared} etl\_batch}\\[2pt]
+PK (run\_id FK, \textbf{batch\_id})\\
+batch\_size \textperiodcentered{} valid \textperiodcentered{} malformed\\
+first / last line \textperiodcentered{} duration};
+\node[tbl=shared, below=3mm of b, text width=37mm] (qe) {%
+{\small\bfseries\color{shared} query\_execution}\\[2pt]
+PK (run\_id FK, query\_id, batch\_id)\\
+query\_name \textperiodcentered{} duration \textperiodcentered{} rows};
+\node[tbl=shared, right=8mm of run.north east, anchor=north west, text width=40mm] (mf) {%
+{\small\bfseries\color{shared} malformed\_record}\\[2pt]
+run\_id FK \textperiodcentered{} batch\_id \textperiodcentered{} raw\_line};
+\node[tbl=mongo, below=3mm of mf, text width=40mm] (res) {%
+{\small\bfseries\color{mongo} q1\_daily\_traffic}\\
+{\small\bfseries\color{mongo} q2\_top\_resources}\\
+{\small\bfseries\color{mongo} q3\_hourly\_errors}\\[2pt]
+the query's own columns (Q2 + rank)\\
++ \textbf{pipeline, run\_id FK, batch\_id,}\\
+\textbf{executed\_at}};
+\draw[-, line width=0.7pt, muted] (b.east) -- (run.west |- b.east);
+\draw[-, line width=0.7pt, muted] (qe.east) -- ++(4mm,0) |- ([yshift=-6mm]run.west);
+\draw[-, line width=0.7pt, muted] (mf.west) -- (run.east |- mf.west);
+\draw[-, line width=0.7pt, muted] (res.west) -- ++(-4mm,0) |- ([yshift=-6mm]run.east);
+\end{tikzpicture}
+\caption{The reporting schema (\code{sql/schema.sql}). Every child table has a foreign key to \code{etl\_run}.}
+\end{figure}
+
+\begin{itemize}
+\item \code{etl\_run} holds one row per run with the metadata the report needs: pipeline, runtime, batch size, number
+  of batches and average batch size. \code{etl\_batch} and \code{query\_execution} record every batch and every query.
+\item Each query has its own table with typed columns and \code{CHECK} constraints (rank 1--20, hour 0--23, error rate
+  0--1; a \code{SUCCESS} run must satisfy valid + malformed = total), so a wrong engine output is rejected by the
+  database rather than reported.
+\item Every result row carries the \textbf{pipeline, run ID, batch ID and time of execution}, as the statement requires.
+\end{itemize}
+
+\begin{sloppypar}\textbf{Load scripts.} \code{sql/schema.sql} creates the schema (idempotent); \code{logetl/db.py} holds the inserts;
+\code{logetl/results.py} validates the rows an engine returns (column count, types, ranges) before the single loading
+transaction; \code{sql/reporting\_queries.sql} contains the SQL the report uses. A full dump of the database with all
+runs is in \code{results/sample\_outputs/logetl\_postgres\_dump.sql.gz}.\end{sloppypar}
+
+% ================================================================ 8
+\section{Correctness and equivalence}\label{sec:equiv}
+
+Four engines that share no code must return exactly the same rows. Our plan has five layers
+(Figure~\ref{fig:equiv}): the first three make the pipelines equal by construction, the last two check the outcome.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm]
+\foreach \i/\t/\d in {
+  0/same input/{one batcher: byte-identical batches and IDs},
+  1/same grammar/{two regexes copied verbatim into 4 languages, checked by a test},
+  2/same rules/{ties by path, errors 400--599, bytes \code{-} = 0, NULL path not ranked},
+  3/edge-case selftest/{tricky lines through all four engines vs.\ the oracle},
+  4/full-data verify/{every stored row of every run vs.\ the oracle}}{
+  \pgfmathsetmacro{\x}{\i*9}
+  \pgfmathsetmacro{\y}{\i*7.5}
+  \draw[draw=shared, fill=shared!\the\numexpr 6+\i*5\relax, rounded corners=2pt, line width=0.6pt] (\x,\y) rectangle (\x+120,\y+6.2);
+  \node[anchor=west, font=\small\sffamily\bfseries, text=shared] at (\x+2,\y+3.1) {\the\numexpr\i+1\relax\ \ \t};
+  \node[anchor=west, font=\scriptsize\sffamily, text=ink] at (\x+38,\y+3.1) {\d};
+}
+\end{tikzpicture}
+\caption{The equivalence plan. Layers 1--3 prevent differences; layers 4--5 detect them.}
+\label{fig:equiv}
+\end{figure}
+
+The \textbf{test oracle} (\code{tests/reference\_oracle.py}) is an independent plain-Python implementation of the same
+rules. It is used only by the tests and by \code{verify}, never by an engine, and guards against all engines being
+wrong in the same way. \code{./logetl.sh verify --label phase2 --oracle} compares, for each batch size, the latest run
+of each pipeline row by row:
+
+\begin{center}\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{batch size} & \textbf{pipelines} & \textbf{accounting} & \textbf{Q1 (\RowsQone{} rows)} & \textbf{Q2 (\RowsQtwo{} rows)} & \textbf{Q3 (\RowsQthree{} rows)} & \textbf{oracle}\\
+\midrule
+1{,}000{,}000 & all four & OK & OK & OK & OK & OK\\
+500{,}000 & all four & OK & OK & OK & OK & OK\\
+250{,}000 & all four & OK & OK & OK & OK & OK\\
+100{,}000 & all four & OK & OK & OK & OK & OK\\
+\bottomrule
+\end{tabular}\\[3pt]
+{\sffamily\small\color{mongo}\textbf{RESULT: ALL PIPELINES EQUIVALENT}}
+\end{center}
+
+Beyond that, \code{scripts/export\_sample\_outputs.py} checked \textbf{all \VerifiedRuns{} successful full-data runs}
+stored in PostgreSQL (every pipeline, every batch size, Phase 1 and Phase 2) against the oracle: every one is equal
+(\code{results/sample\_outputs/verify\_all\_runs.txt}). Batch size changes the runtime, never the answer.
+
+% ================================================================ 9
+\section{Experiments}\label{sec:results}
+
+\textbf{Method.} Every pipeline ran at four batch sizes, three times each: \TimedRuns{} timed full-data runs (runs
+\FirstRunId--\LastRunId, label \code{phase2}, \code{scripts/run\_experiments.sh}). Within one repetition every pipeline
+runs at every size, so a slow drift of the machine affects all pipelines alike. Before each run the Linux page cache
+was dropped and the script checked that the laptop was on mains power; it stops otherwise. No other load ran. Peak
+memory use was \PeakUsedMB{} MB of 9{,}945 MB and swap use was \PeakSwapMB{} MB in every run. All numbers below are
+generated from the stored runs (\code{scripts/plot\_experiments.py}, \code{docs/report/make\_report\_numbers.py}).
+
+\begin{table}[h]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+\textbf{runtime (s), mean of 3 [min--max]} & \textbf{$N$ = 1{,}000{,}000} & \textbf{500{,}000} & \textbf{250{,}000} & \textbf{100{,}000}\\
+& {\footnotesize\color{muted}\BatchesA{} batches} & {\footnotesize\color{muted}\BatchesB{} batches} & {\footnotesize\color{muted}\BatchesC{} batches} & {\footnotesize\color{muted}\BatchesD{} batches}\\
+\midrule
+\textcolor{mr}{\textbf{MapReduce}} & \MrMeanA{} {\scriptsize[\MrMinA--\MrMaxA]} & \MrMeanB{} {\scriptsize[\MrMinB--\MrMaxB]} & \MrMeanC{} {\scriptsize[\MrMinC--\MrMaxC]} & \MrMeanD{} {\scriptsize[\MrMinD--\MrMaxD]}\\
+\textcolor{pig}{\textbf{Pig}} & \PigMeanA{} {\scriptsize[\PigMinA--\PigMaxA]} & \PigMeanB{} {\scriptsize[\PigMinB--\PigMaxB]} & \PigMeanC{} {\scriptsize[\PigMinC--\PigMaxC]} & \PigMeanD{} {\scriptsize[\PigMinD--\PigMaxD]}\\
+\textcolor{hive}{\textbf{Hive}} & \HiveMeanA{} {\scriptsize[\HiveMinA--\HiveMaxA]} & \HiveMeanB{} {\scriptsize[\HiveMinB--\HiveMaxB]} & \HiveMeanC{} {\scriptsize[\HiveMinC--\HiveMaxC]} & \HiveMeanD{} {\scriptsize[\HiveMinD--\HiveMaxD]}\\
+\textcolor{mongo}{\textbf{MongoDB}} & \MongoMeanA{} {\scriptsize[\MongoMinA--\MongoMaxA]} & \MongoMeanB{} {\scriptsize[\MongoMinB--\MongoMaxB]} & \MongoMeanC{} {\scriptsize[\MongoMinC--\MongoMaxC]} & \MongoMeanD{} {\scriptsize[\MongoMinD--\MongoMaxD]}\\
+\bottomrule
+\end{tabular}
+\caption{Runtime $t_1 - t_0$ of the \TimedRuns{} timed runs (\code{results/experiments/summary.md}).}
+\label{tab:runtime}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[logetl, width=0.98\textwidth, height=72mm,
+  xlabel={number of batches $k$}, ylabel={runtime (s)},
+  xmin=0, xmax=37, ymin=0, ymax=2000, ymajorgrids,
+  xtick={4,7,14,35}, legend pos=north west]
+\addplot+[line hive, error bars/.cd, y dir=both, y explicit, error mark options={hive, line width=0.6pt}]
+  table[x=batches, y=mean, y error plus=hi, y error minus=lo]{data/hive.dat};
+\addlegendentry{Hive \quad (+\HiveSlope{} s per batch)}
+\addplot+[line pig, error bars/.cd, y dir=both, y explicit, error mark options={pig, line width=0.6pt}]
+  table[x=batches, y=mean, y error plus=hi, y error minus=lo]{data/pig.dat};
+\addlegendentry{Pig \quad (+\PigSlope{} s per batch)}
+\addplot+[line mr, error bars/.cd, y dir=both, y explicit, error mark options={mr, line width=0.6pt}]
+  table[x=batches, y=mean, y error plus=hi, y error minus=lo]{data/mapreduce.dat};
+\addlegendentry{MapReduce \quad (+\MrSlope{} s per batch)}
+\addplot+[line mongo, error bars/.cd, y dir=both, y explicit, error mark options={mongo, line width=0.6pt}]
+  table[x=batches, y=mean, y error plus=hi, y error minus=lo]{data/mongodb.dat};
+\addlegendentry{MongoDB \quad (+\MongoSlope{} s per batch)}
+\addplot[hive, dashed, domain=2:36, samples=2, forget plot] {\HiveIceptRaw + \HiveSlopeRaw*x};
+\addplot[pig, dashed, domain=2:36, samples=2, forget plot] {\PigIceptRaw + \PigSlopeRaw*x};
+\addplot[mr, dashed, domain=2:36, samples=2, forget plot] {\MrIceptRaw + \MrSlopeRaw*x};
+\addplot[mongo, dashed, domain=2:36, samples=2, forget plot] {\MongoIceptRaw + \MongoSlopeRaw*x};
+\end{axis}
+\end{tikzpicture}
+\caption{Runtime against the number of batches: mean of three runs, bars from minimum to maximum. The dashed lines are
+least-squares fits $\text{runtime} = a + c \cdot k$; the slope $c$ is the cost of one more batch. $k$ = 4, 7, 14
+and 35 batches correspond to $N$ = 1{,}000{,}000, 500{,}000, 250{,}000 and 100{,}000.}
+\label{fig:runtime}
+\end{figure}
+
+\textbf{Batching behaviour.} Runtime grows almost linearly with the number of batches for the three Hadoop pipelines
+and stays flat for MongoDB (Figure~\ref{fig:runtime}). From 4 to 35 batches, the same input takes \MrGrowth{} times as
+long in MapReduce, \PigGrowth{} times in Pig and \HiveGrowth{} times in Hive, but \MongoGrowth{} times in MongoDB. The
+reason is the fixed cost of a step. Every batch is at least one more YARN job, and every job starts JVMs, asks YARN for
+containers and writes its output to HDFS, whatever the input size: an extra batch costs \MrSlope{} s (MapReduce),
+\PigSlope{} s (Pig) and \HiveSlope{} s (Hive), the last including a new Hive session with its metastore start. In
+MongoDB a batch is an \code{insert\_many} and one aggregation in a server that is already running: \MongoSlope{} s.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[logetl, xbar stacked, width=0.9\textwidth, height=64mm, bar width=4.2mm,
+  xmin=0, xlabel={mean runtime (s)}, xmajorgrids,
+  ytick={0,...,7}, y dir=reverse, ymin=-0.6, ymax=7.6,
+  yticklabels={{MapReduce, 4}, {MapReduce, 35}, {Pig, 4}, {Pig, 35}, {Hive, 4}, {Hive, 35}, {MongoDB, 4}, {MongoDB, 35}},
+  legend style={at={(0.5,-0.25)}, anchor=north}, legend columns=3]
+\addplot[fill=shared!55, draw=white] table[x=etl, y expr=\coordindex]{data/breakdown.dat};
+\addlegendentry{ETL of all batches}
+\addplot[fill=shared!25, draw=white] table[x=queries, y expr=\coordindex]{data/breakdown.dat};
+\addlegendentry{Q1 + Q2 + Q3}
+\addplot[fill=rule, draw=white] table[x=rest, y expr=\coordindex]{data/breakdown.dat};
+\addlegendentry{rest: reading, transfer, PostgreSQL}
+\end{axis}
+\end{tikzpicture}
+\caption{Where the time goes (pipeline, number of batches), at 4 batches ($N = 1{,}000{,}000$) and 35 batches ($N = 100{,}000$). The ETL share grows
+with the number of batches on Hadoop; reading, decompression, transfer and loading take 7--9 s in every case.}
+\label{fig:breakdown}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[logetl, width=0.62\textwidth, height=58mm, ymin=0, ymajorgrids,
+  xlabel={number of batches $k$}, ylabel={ETL s per 100{,}000 records}, xtick={4,7,14,35}, xmin=0, xmax=37,
+  legend style={at={(1.03,0.5)}, anchor=west}]
+\addplot[line hive] table[x=batches, y expr=\thisrow{etl}*100000/\TotalRecordsRaw]{data/hive.dat}; \addlegendentry{Hive}
+\addplot[line pig] table[x=batches, y expr=\thisrow{etl}*100000/\TotalRecordsRaw]{data/pig.dat}; \addlegendentry{Pig}
+\addplot[line mr] table[x=batches, y expr=\thisrow{etl}*100000/\TotalRecordsRaw]{data/mapreduce.dat}; \addlegendentry{MapReduce}
+\addplot[line mongo] table[x=batches, y expr=\thisrow{etl}*100000/\TotalRecordsRaw]{data/mongodb.dat}; \addlegendentry{MongoDB}
+\end{axis}
+\end{tikzpicture}
+\caption{Cost of the ETL per 100{,}000 records. MongoDB's cost per record does not depend on the batch size; on
+Hadoop, small batches spend most of their time on job start-up.}
+\label{fig:perrec}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}l ccc c ccc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{4 batches} ($N$ = 1{,}000{,}000)} && \multicolumn{3}{c}{\textbf{35 batches} ($N$ = 100{,}000)}\\
+\cmidrule{2-4}\cmidrule{6-8}
+\textbf{query time (s), mean} & Q1 & Q2 & Q3 && Q1 & Q2 & Q3\\
+\midrule
+\textcolor{mr}{\textbf{MapReduce}} & \MrQoneA & \MrQtwoA & \MrQthreeA && \MrQoneD & \MrQtwoD & \MrQthreeD\\
+\textcolor{pig}{\textbf{Pig}} & \PigQoneA & \PigQtwoA & \PigQthreeA && \PigQoneD & \PigQtwoD & \PigQthreeD\\
+\textcolor{hive}{\textbf{Hive}} & \HiveQoneA & \HiveQtwoA & \HiveQthreeA && \HiveQoneD & \HiveQtwoD & \HiveQthreeD\\
+\textcolor{mongo}{\textbf{MongoDB}} & \MongoQoneA & \MongoQtwoA & \MongoQthreeA && \MongoQoneD & \MongoQtwoD & \MongoQthreeD\\
+\bottomrule
+\end{tabular}
+\caption{Time of each query over all batches, at the largest and the smallest batch size.}
+\label{tab:qtimes}
+\end{table}
+
+\Needspace{8\baselineskip}
+\textbf{Observations.}
+\begin{itemize}
+\item \textbf{Ranking.} At 250{,}000 and 100{,}000 MongoDB is clearly fastest; the minimum--maximum ranges do not
+  overlap. At 1{,}000{,}000 and 500{,}000 the ranges of MapReduce and MongoDB overlap (for example \MrMinA--\MrMaxA{} s
+  against \MongoMinA--\MongoMaxA{} s), so we do not rank these two at large batch sizes. Among the Hadoop pipelines
+  the order MapReduce $<$ Pig $<$ Hive holds at every batch size, with ranges that never overlap.
+\item \textbf{Small queries pay the start-up.} Q1 groups only \RowsQone{} keys, yet takes \HiveQoneA{} s in Hive and
+  \MrQoneA{} s in MapReduce against \MongoQoneA{} s in MongoDB. Where the work itself is large the gap narrows: Q2 groups
+  every (path, host) pair and takes \MongoQtwoA{} s in MongoDB against \MrQtwoA{} s in MapReduce.
+\item \textbf{Small files hurt hand-written MapReduce.} Its query time rises from \MrQueriesA{} s (4 batches) to
+  \MrQueriesD{} s (35 batches), while Pig's and Hive's stay about level (Table~\ref{tab:qtimes}). Our query jobs use
+  Hadoop's plain \code{FileInputFormat}, which creates at least one map task per input file, so 35 batch directories
+  mean at least 35 map tasks; Pig and Hive combine small input files into fewer map tasks by default.
+\item \textbf{Hive's cost is its sessions.} Hive spends \HiveBatchA{} s per batch at $N = 1{,}000{,}000$ and still
+  \HiveBatchD{} s at $N = 100{,}000$, ten times fewer lines: most of a batch is the start of a Hive session and a job.
+\end{itemize}
+
+\textbf{Limits of these measurements.} All runs used one laptop and a one-node Hadoop cluster, where Hadoop cannot
+spread work across machines; on a real cluster the per-job overhead would stay but the work would parallelise. Three
+runs per cell give a range, not a distribution; the widest spread is Hive at 100{,}000 (\HiveMinD--\HiveMaxD{} s,
+\HiveSpreadD\,\% of the mean). The runs took place in several sittings on 25 and 26 November 2026; the last sitting
+(runs 86--89, all at $N = 100{,}000$) started right after the services were restarted, without an untimed warm-up run.
+
+% ================================================================ 10
+\section{Comparison of the four pipelines}\label{sec:compare}
+
+\begin{table}[h]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+& \textcolor{pig}{Pig} & \textcolor{mr}{MapReduce} & \textcolor{hive}{Hive} & \textcolor{mongo}{MongoDB}\\
+\midrule
+correctness & \multicolumn{4}{>{\hsize=\dimexpr4\hsize+6\tabcolsep\relax\raggedright\arraybackslash}X}{identical Q1, Q2, Q3 rows for every pipeline at every batch size; all \VerifiedRuns{} full-data runs equal the test oracle (Section~\ref{sec:equiv})}\\
+runtime & \PigMeanA{} s at $N$ = 1M; \PigMeanD{} s at 100k & \MrMeanA{} s at 1M; \MrMeanD{} s at 100k & \HiveMeanA{} s at 1M; \HiveMeanD{} s at 100k; slowest & \MongoMeanA{} s at 1M; \MongoMeanD{} s at 100k; flat\\
+batch sensitivity & +\PigSlope{} s per batch & +\MrSlope{} s per batch & +\HiveSlope{} s per batch & +\MongoSlope{} s per batch\\
+difficulty & low: \PigLoc{} lines; \code{REGEX\_EXTRACT\_ALL} matches once, nested \code{DISTINCT}. Errors appear only at run time & highest: \MrLoc{} lines of Java; custom writable, partitioner, grouping comparator, top-$k$, a jar to build & low to read (SQL, \HiveLoc{} lines), but the regex is repeated 13 times and the \code{0x01} delimiter needed a one-column table & medium: \MongoLoc{} lines of JSON stages; \code{\$regexFind} and \code{\$cond} are verbose, but each stage is easy to test\\
+suitability for log analytics & ETL dataflows over large files: concise, and it compiles to the same jobs as hand-written code & full control when a step does not fit a query language; the most code for the same result & SQL analytics over large stored, partitioned data, for people who know SQL & frequent small batches and interactive queries; fits semi-structured records as documents; limited by one server's memory and disk\\
+\bottomrule
+\end{tabularx}
+\caption{The four pipelines compared on the criteria the statement names.}
+\label{tab:compare}
+\end{table}
+
+\textbf{What we take away.} For this workload on one machine, MongoDB is the most suitable engine: its runtime does
+not depend on the batch size, and the documents fit the semi-structured log records naturally. The three Hadoop
+engines produce the same answers but pay a fixed start-up for every step, so they need large batches. Among them,
+the declarative tools trade some runtime for much less code: Pig needed \PigLoc{} lines and Hive \HiveLoc{}, against
+\MrLoc{} lines of Java for MapReduce, which in return is the fastest of the three because nothing is compiled or
+planned per step. Hive is the easiest to explain to anyone who knows SQL, and the slowest here because every step is
+a new Hive session. On a multi-node cluster with much larger data, the Hadoop engines' fixed costs would matter less
+and their ability to spread the work would matter more.
+
+% ================================================================ 11
+\section{Running the tool, repository and team}\label{sec:run}
+
+\textbf{Interface.} The user selects exactly one pipeline and a batch size, from the command line, the interactive
+menu (\code{./logetl.sh menu}) or the web interface (\code{http://localhost:8501}, Figure~\ref{fig:ui}). The report
+shows the results with the pipeline, query name, runtime, batch IDs, batch size and average batch size, as text, HTML
+or in the web UI. The web UI reads every number from PostgreSQL; its Compare page draws the runtimes of
+Section~\ref{sec:results} from the stored runs.
+
+\begin{figure}[h]
+\centering
+{\setlength{\fboxsep}{0pt}\color{rule}%
+\fbox{\includegraphics[height=3.6cm,trim=560 510 920 70,clip]{figures/ui_app_run.png}}\hfill
+\fbox{\includegraphics[height=3.6cm,trim=560 940 100 70,clip]{figures/ui_app_results.png}}}\\[4pt]
+{\setlength{\fboxsep}{0pt}\color{rule}\fbox{\includegraphics[width=0.85\textwidth,trim=500 1000 0 40,clip]{figures/ui_app_compare.png}}}
+\caption{The web interface. Top left: the Run page, where exactly one of the four pipelines and a batch size are
+chosen. Top right: the report of a stored run with the execution metadata the statement asks for. Bottom: the
+Compare page, runtime against batch size from the stored experiment runs.}
+\label{fig:ui}
+\end{figure}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\code{bash setup/start\_services.sh all} & start HDFS, YARN, MongoDB; check PostgreSQL (Ubuntu / WSL)\\
+\code{./logetl.sh status} & every engine must say READY\\
+\code{./logetl.sh run -p pig -b 1000000 --report} & one run with one pipeline, then its report\\
+\code{./logetl.sh verify --batch-size 1000000 --oracle} & compare the pipelines and the oracle\\
+\code{./logetl.sh selftest} & edge-case lines through all four engines\\
+\code{bash scripts/run\_experiments.sh} & the experiment matrix of Section~\ref{sec:results}\\
+\code{bash ui/run\_ui.sh} & web interface\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Repository.} \href{https://github.com/aithal007/Nosql_project}{\nolinkurl{github.com/aithal007/Nosql_project}}
+holds the source of all four pipelines (\code{pipelines/}), the tool (\code{logetl/}), schema and load scripts (\code{sql/},
+\code{logetl/db.py}), tests (\code{tests/}), set-up scripts (\code{setup/}), experiment and report scripts
+(\code{scripts/}, \code{docs/report/}) and the stored results and sample outputs (\code{results/}).
+
+\textbf{Team.}\par
+{\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{roll no.} & \textbf{name} & \textbf{contribution}\\
+\midrule
+BT2024249 & Parikshith Aithal K V & Pig pipeline; common foundation (configuration, set-up scripts, engine adapter interface, run controller, CLI); reporting module and web UI; README and architecture diagrams\\
+BT2024248 & Lohith Pasumarthi & Hive pipeline; PostgreSQL schema, result validator and loader; test oracle, edge-case fixture, selftest and cross-pipeline verification; this report\\
+BT2024044 & Lakshya Jain & MapReduce pipeline; shared record grammar, batcher and dataset profile; HDFS and Hadoop helpers\\
+BT2024222 & Abbareddy Sahasra & MongoDB pipeline; experiment runner, measurements, charts, sample outputs and results summary; presentation\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Conclusion.} LogETL runs the complete ETL and the three queries inside Pig, MapReduce, Hive or MongoDB, on the
+unmodified input, in identical batches, and stores identical results in PostgreSQL, confirmed against an independent
+oracle in all \VerifiedRuns{} full-data runs. The batching experiment separates the engines clearly: the three Hadoop
+pipelines pay a fixed cost of \MrSlope--\HiveSlope{} s for every batch, MongoDB under one second.
+
+\end{document}
