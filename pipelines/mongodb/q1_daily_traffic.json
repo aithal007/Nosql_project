@@ -1,0 +1,12 @@
+{
+  "description": "LogETL - MongoDB pipeline - Query 1: Daily Traffic Summary. For each log_date and status_code: request_count and total_bytes. Placeholder __MATCH__ = {is_valid: true [, batch_id <= watermark]}.",
+  "pipeline": [
+    {"$match": "__MATCH__"},
+    {"$group": {"_id": {"log_date": "$log_date", "status_code": "$status_code"},
+                "request_count": {"$sum": 1},
+                "total_bytes": {"$sum": "$bytes_transferred"}}},
+    {"$project": {"_id": 0, "log_date": "$_id.log_date", "status_code": "$_id.status_code",
+                  "request_count": 1, "total_bytes": 1}},
+    {"$sort": {"log_date": 1, "status_code": 1}}
+  ]
+}

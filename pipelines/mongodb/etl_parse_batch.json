@@ -1,0 +1,47 @@
+{
+  "description": "LogETL - MongoDB pipeline - ETL for ONE batch. Runs on the batch staging collection (raw lines inserted by the driver) and parses, cleans and transforms every record INSIDE mongod with the canonical record grammar (logetl/spec.py). Valid records get the 9 structured fields; malformed records are kept with is_valid=false and their raw text (never silently dropped). Output is merged into the run's parsed collection. Placeholders: __PARSED_COLL__.",
+  "pipeline": [
+    {"$project": {
+      "_id": 1,
+      "batch_id": 1,
+      "raw": 1,
+      "m": {"$regexFind": {"input": "$raw",
+        "regex": "(?s)^(\\S+) \\S+ \\S+ \\[(\\d{2})/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/(\\d{4}):(\\d{2}):(\\d{2}:\\d{2}) [+-]\\d{4}\\] \"(.*)\" (\\d{3})(?: (\\d+|-))?\\z"}}
+    }},
+    {"$replaceWith": {"$cond": {
+      "if": {"$eq": [{"$ifNull": ["$m", null]}, null]},
+      "then": {"_id": "$_id", "batch_id": "$batch_id", "is_valid": false, "raw": "$raw"},
+      "else": {"$let": {
+        "vars": {"c": "$m.captures"},
+        "in": {"$let": {
+          "vars": {
+            "mm": {"$arrayElemAt": [["01","02","03","04","05","06","07","08","09","10","11","12"],
+                   {"$indexOfArray": [["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+                                      {"$arrayElemAt": ["$$c", 2]}]}]},
+            "rq": {"$getField": {"field": "captures", "input": {"$regexFind": {
+                   "input": {"$arrayElemAt": ["$$c", 6]},
+                   "regex": "(?s)^\\s*(?:(\\S+)(?:\\s+(\\S+))?(?:.*?\\s(HTTP/\\d+\\.\\d+))?)?.*\\z"}}}},
+            "nb": {"$arrayElemAt": ["$$c", 8]}
+          },
+          "in": {
+            "_id": "$_id",
+            "batch_id": "$batch_id",
+            "is_valid": true,
+            "host": {"$arrayElemAt": ["$$c", 0]},
+            "timestamp": {"$concat": [{"$arrayElemAt": ["$$c", 3]}, "-", "$$mm", "-", {"$arrayElemAt": ["$$c", 1]},
+                                      " ", {"$arrayElemAt": ["$$c", 4]}, ":", {"$arrayElemAt": ["$$c", 5]}]},
+            "log_date": {"$concat": [{"$arrayElemAt": ["$$c", 3]}, "-", "$$mm", "-", {"$arrayElemAt": ["$$c", 1]}]},
+            "log_hour": {"$toInt": {"$arrayElemAt": ["$$c", 4]}},
+            "http_method":      {"$let": {"vars": {"v": {"$arrayElemAt": ["$$rq", 0]}}, "in": {"$cond": [{"$in": [{"$ifNull": ["$$v", ""]}, [""]]}, null, "$$v"]}}},
+            "resource_path":    {"$let": {"vars": {"v": {"$arrayElemAt": ["$$rq", 1]}}, "in": {"$cond": [{"$in": [{"$ifNull": ["$$v", ""]}, [""]]}, null, "$$v"]}}},
+            "protocol_version": {"$let": {"vars": {"v": {"$arrayElemAt": ["$$rq", 2]}}, "in": {"$cond": [{"$in": [{"$ifNull": ["$$v", ""]}, [""]]}, null, "$$v"]}}},
+            "status_code": {"$toInt": {"$arrayElemAt": ["$$c", 7]}},
+            "bytes_transferred": {"$cond": [{"$in": [{"$ifNull": ["$$nb", ""]}, ["", "-"]]},
+                                            {"$toLong": 0}, {"$toLong": "$$nb"}]}
+          }
+        }}
+      }}
+    }}},
+    {"$merge": {"into": "__PARSED_COLL__", "on": "_id", "whenMatched": "replace", "whenNotMatched": "insert"}}
+  ]
+}

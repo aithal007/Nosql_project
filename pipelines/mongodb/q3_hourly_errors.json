@@ -1,0 +1,19 @@
+{
+  "description": "LogETL - MongoDB pipeline - Query 3: Hourly Error Analysis. Two-stage $group: (date, hour, host) first, then (date, hour); a host counts as an error host if it produced >= 1 request with status 400-599. error_rate = errors / total (double).",
+  "pipeline": [
+    {"$match": "__MATCH__"},
+    {"$group": {"_id": {"d": "$log_date", "h": "$log_hour", "host": "$host"},
+                "total": {"$sum": 1},
+                "errors": {"$sum": {"$cond": [{"$and": [{"$gte": ["$status_code", 400]},
+                                                        {"$lte": ["$status_code", 599]}]}, 1, 0]}}}},
+    {"$group": {"_id": {"log_date": "$_id.d", "log_hour": "$_id.h"},
+                "total_request_count": {"$sum": "$total"},
+                "error_request_count": {"$sum": "$errors"},
+                "distinct_error_hosts": {"$sum": {"$cond": [{"$gt": ["$errors", 0]}, 1, 0]}}}},
+    {"$project": {"_id": 0, "log_date": "$_id.log_date", "log_hour": "$_id.log_hour",
+                  "error_request_count": 1, "total_request_count": 1,
+                  "error_rate": {"$divide": ["$error_request_count", "$total_request_count"]},
+                  "distinct_error_hosts": 1}},
+    {"$sort": {"log_date": 1, "log_hour": 1}}
+  ]
+}
