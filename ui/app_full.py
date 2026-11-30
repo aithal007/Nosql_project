@@ -323,6 +323,8 @@ def batch_cost_fit() -> dict[str, tuple[float, float]]:
     """runtime = fixed + per_batch * batches, least squares over the batch sizes measured (per engine)."""
     s = experiment_summary()
     fit = {}
+    if s.empty:                      # a fresh database has no stored runs yet
+        return fit
     for p in ORDER:
         d = s[s.pipeline == p]
         if len(d) >= 2:
