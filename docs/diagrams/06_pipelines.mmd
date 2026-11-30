@@ -1,0 +1,27 @@
+flowchart LR
+    subgraph PIGP["🐷 Pig"]
+        direction LR
+        p1["HDFS batch file"] --> p2["etl_batch.pig<br/>REGEX_EXTRACT_ALL<br/>SPLIT valid / malformed"] --> p3["q1/q2/q3 .pig<br/>GROUP · DISTINCT · ORDER · LIMIT"]
+    end
+    subgraph MRP["⚙️ MapReduce"]
+        direction LR
+        m1["HDFS batch file"] --> m2["ParseBatchJob<br/>map-only parse"] --> m3["DailyTraffic · TopResources<br/>HourlyErrors jobs"]
+    end
+    subgraph HIVEP["🐝 Hive"]
+        direction LR
+        h1["raw_logs partition<br/>(external table)"] --> h2["etl_batch.hql<br/>multi-insert into ORC"] --> h3["q1/q2/q3 .hql<br/>GROUP BY · COUNT DISTINCT"]
+    end
+    subgraph MONGOP["🍃 MongoDB"]
+        direction LR
+        g1["staging collection<br/>(raw lines)"] --> g2["etl_parse_batch.json<br/>$regexFind · $cond · $toInt"] --> g3["q1/q2/q3 .json<br/>aggregation pipelines"]
+    end
+    p3 & m3 & h3 & g3 --> PGX[("PostgreSQL")]
+
+    classDef pig fill:#f6e3ee,stroke:#B03A7A,color:#3d1229
+    classDef mr fill:#e2ecf7,stroke:#2B6CB0,color:#11294a
+    classDef hive fill:#f7ecdc,stroke:#B4741A,color:#41290a
+    classDef mongo fill:#e1f0e6,stroke:#2F7D4F,color:#10301d
+    class p1,p2,p3 pig
+    class m1,m2,m3 mr
+    class h1,h2,h3 hive
+    class g1,g2,g3 mongo

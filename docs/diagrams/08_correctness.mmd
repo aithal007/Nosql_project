@@ -1,0 +1,10 @@
+flowchart TB
+    subgraph R1["Built in by design"]
+        direction LR
+        A["1 · Same input<br/>one batcher, identical batches<br/>for every pipeline"] --> B["2 · Same grammar<br/>regex copies checked by<br/>test_spec_consistency.py"] --> C["3 · Same semantics<br/>Q2 ties by path · errors 400–599<br/>NULL path not ranked"]
+    end
+    subgraph R2["Checked on every result"]
+        direction LR
+        D["4 · Edge cases<br/>./logetl.sh selftest: 39-line fixture<br/>through all four pipelines = oracle"] --> E["5 · Full data<br/>./logetl.sh verify --oracle:<br/>every stored run = oracle"] --> OKV(["✅ all four pipelines<br/>equivalent at every batch size"])
+    end
+    R1 --> R2

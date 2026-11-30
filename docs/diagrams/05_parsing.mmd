@@ -1,0 +1,6 @@
+flowchart LR
+    L["raw log line"] --> M{"whole line matches<br/>LINE_REGEX?"}
+    M -- no --> BAD["malformed<br/>counted + raw text stored<br/>excluded from queries"]
+    M -- yes --> RQ["split request string<br/>with REQUEST_REGEX"]
+    RQ --> D["derive fields<br/>timestamp · log_date · log_hour<br/>status_code · bytes (‘-’ → 0)"]
+    D --> OK["valid record<br/>method / path / protocol may be NULL"]

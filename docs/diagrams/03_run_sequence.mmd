@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant C as Controller
+    participant B as Batcher
+    participant A as Engine adapter
+    participant E as Engine (Pig / MR / Hive / MongoDB)
+    participant P as PostgreSQL
+
+    User->>C: run --pipeline P --batch-size N
+    C->>A: check_ready() + prepare()  (not timed)
+    C->>P: INSERT etl_run (status RUNNING)
+    Note over C: t0 — first input read
+    loop for each batch b = 1..k
+        C->>B: next batch of N raw lines
+        B-->>C: batch b
+        C->>A: process_batch(b)
+        A->>E: raw lines (HDFS file / insert_many)
+        E->>E: parse · clean · derive fields · split valid / malformed
+        E-->>A: batch counts (valid, malformed)
+        A-->>C: batch stats
+        C->>P: INSERT etl_batch
+    end
+    loop Q1, Q2, Q3
+        C->>A: run_query(q, batches 1..k)
+        A->>E: query script
+        E-->>A: result rows
+    end
+    C->>P: validate + load results + metadata (one transaction)
+    Note over C,P: t1 — final COMMIT
+    C-->>User: runtime, counts, report

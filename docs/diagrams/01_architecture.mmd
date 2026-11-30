@@ -1,0 +1,46 @@
+flowchart TB
+    subgraph TOP["Interfaces"]
+        direction LR
+        U(["👤 User"]) --> IF["CLI · interactive menu · web UI<br/>choose ONE pipeline + batch size N"]
+    end
+
+    subgraph CORE["LogETL tool (Python) — identical for every pipeline"]
+        direction LR
+        CTRL["Controller<br/>run lifecycle · timer t0 → t1"] --> BAT["Batcher<br/>2 official .gz files → batches 1..k"]
+        BAT -->|"raw lines,<br/>byte-for-byte"| ADP{{"Engine adapter<br/>check_ready · prepare<br/>process_batch · run_query"}}
+    end
+
+    subgraph HADOOP["Hadoop 3.3.6 · HDFS + YARN · single node"]
+        direction LR
+        PIG["🐷 Pig<br/>Pig Latin"]
+        MR["⚙️ MapReduce<br/>Java jobs"]
+        HIVE["🐝 Hive<br/>HiveQL · ORC"]
+        PIG ~~~ MR ~~~ HIVE
+    end
+
+    subgraph MDB["MongoDB 8.0"]
+        MONGO["🍃 mongod<br/>aggregation pipelines"]
+    end
+
+    subgraph OUT["Results and reporting"]
+        direction LR
+        VAL["Validator + loader<br/>one transaction"] --> PG[("🐘 PostgreSQL<br/>results + run / batch / query metadata")]
+        PG --> REP["Reporting module<br/>text · HTML · web UI"]
+    end
+
+    TOP -->|"run request"| CORE
+    CORE -->|"batch file → HDFS"| HADOOP
+    CORE -->|"raw lines → insert_many"| MDB
+    HADOOP -->|"Q1 · Q2 · Q3 rows"| OUT
+    MDB -->|"Q1 · Q2 · Q3 rows"| OUT
+
+    classDef pig fill:#f6e3ee,stroke:#B03A7A,color:#3d1229
+    classDef mr fill:#e2ecf7,stroke:#2B6CB0,color:#11294a
+    classDef hive fill:#f7ecdc,stroke:#B4741A,color:#41290a
+    classDef mongo fill:#e1f0e6,stroke:#2F7D4F,color:#10301d
+    classDef pg fill:#ece6f4,stroke:#6A4C93,color:#271a3a
+    class PIG pig
+    class MR mr
+    class HIVE hive
+    class MONGO mongo
+    class PG,REP pg

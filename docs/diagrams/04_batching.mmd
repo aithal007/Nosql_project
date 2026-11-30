@@ -1,0 +1,8 @@
+flowchart LR
+    F1[["NASA_access_log_Jul95.gz"]] --> S
+    F2[["NASA_access_log_Aug95.gz"]] --> S
+    S["Batcher<br/>fixed file order<br/>cut every N records"] --> B1["batch 1"] & B2["batch 2"] & BD["…"] & BK["batch k<br/>(may be partial)"]
+    B1 & B2 & BD & BK --> ETL["per-batch ETL<br/>inside the engine"]
+    ETL --> ST[("parsed store<br/>batches 1..k")]
+    ST --> Q["Q1 · Q2 · Q3<br/>over batches 1..b"]
+    Q --> R["result rows<br/>batch_id = b (watermark)"]

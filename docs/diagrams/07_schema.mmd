@@ -1,0 +1,71 @@
+erDiagram
+    etl_run ||--o{ etl_batch : "has batches"
+    etl_run ||--o{ query_execution : "runs queries"
+    etl_run ||--o{ q1_daily_traffic : "stores"
+    etl_run ||--o{ q2_top_resources : "stores"
+    etl_run ||--o{ q3_hourly_errors : "stores"
+    etl_run ||--o{ malformed_record : "keeps"
+
+    etl_run {
+        bigint run_id PK
+        text pipeline
+        text status
+        int batch_size
+        float runtime_seconds
+        bigint total_records
+        bigint valid_records
+        bigint malformed_records
+        int num_batches
+        numeric avg_batch_size
+        text label
+    }
+    etl_batch {
+        bigint run_id FK
+        int batch_id
+        int batch_size
+        int valid_records
+        int malformed_records
+        float duration_seconds
+    }
+    query_execution {
+        bigint run_id FK
+        text query_id
+        int batch_id
+        text query_name
+        float duration_seconds
+        int result_rows
+    }
+    q1_daily_traffic {
+        bigint run_id FK
+        text pipeline
+        int batch_id
+        timestamptz executed_at
+        date log_date
+        int status_code
+        bigint request_count
+        bigint total_bytes
+    }
+    q2_top_resources {
+        bigint run_id FK
+        int batch_id
+        int rank
+        text resource_path
+        bigint request_count
+        bigint total_bytes
+        bigint distinct_host_count
+    }
+    q3_hourly_errors {
+        bigint run_id FK
+        int batch_id
+        date log_date
+        smallint log_hour
+        bigint error_request_count
+        bigint total_request_count
+        float error_rate
+        bigint distinct_error_hosts
+    }
+    malformed_record {
+        bigint run_id FK
+        int batch_id
+        text raw_line
+    }
