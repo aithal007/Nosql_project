@@ -22,30 +22,35 @@ start_hadoop() {
   running NodeManager      || daemon yarn --daemon start nodemanager
   running JobHistoryServer || daemon mapred --daemon start historyserver
   echo "[..] waiting for HDFS to leave safe mode"
-  hdfs dfsadmin -safemode wait >/dev/null
+  if ! hdfs dfsadmin -safemode wait >/dev/null; then
+    echo "[!!] HDFS did not start; see the logs in $HADOOP_LOG_DIR"; return 1
+  fi
   hdfs dfs -mkdir -p /tmp /tmp/hive /user/"$USER" /user/hive/warehouse /logetl >/dev/null 2>&1
   hdfs dfs -chmod -R 1777 /tmp >/dev/null 2>&1
   # wait until the NodeManager has registered with the ResourceManager
   for _ in $(seq 1 60); do
-    if yarn node -list 2>/dev/null | grep -q RUNNING; then break; fi
+    if yarn node -list 2>/dev/null | grep -q RUNNING; then
+      echo "[ok] Hadoop up  (HDFS UI http://localhost:9870 , YARN UI http://localhost:8088)"; return 0
+    fi
     sleep 1
   done
-  echo "[ok] Hadoop up  (HDFS UI http://localhost:9870 , YARN UI http://localhost:8088)"
+  echo "[!!] YARN has no running node; see the logs in $HADOOP_LOG_DIR"; return 1
 }
 
 start_mongodb() {
   if pgrep -x mongod >/dev/null; then echo "[ok] mongod already running"; return; fi
-  mongod --config "$STACK_DIR/mongod.conf" >/dev/null && echo "[ok] MongoDB up  (mongodb://127.0.0.1:27017)"
+  if mongod --config "$STACK_DIR/mongod.conf" >/dev/null; then echo "[ok] MongoDB up  (mongodb://127.0.0.1:27017)";
+  else echo "[!!] MongoDB did not start; see the log in $STACK_DATA/logs/mongodb"; return 1; fi
 }
 
 check_postgres() {
   if pg_isready -h 127.0.0.1 -p 5432 -q; then echo "[ok] PostgreSQL up (127.0.0.1:5432)";
-  else echo "[!!] PostgreSQL is not running - start it with:  wsl -u root service postgresql start"; fi
+  else echo "[!!] PostgreSQL is not running - start it with:  sudo service postgresql start"; return 1; fi
 }
 
 case "$WHAT" in
   hadoop)  start_hadoop ;;
   mongodb) start_mongodb ;;
-  all)     check_postgres; start_mongodb; start_hadoop ;;
+  all)     rc=0; check_postgres || rc=1; start_mongodb || rc=1; start_hadoop || rc=1; exit $rc ;;
   *) echo "usage: $0 [all|hadoop|mongodb]"; exit 2 ;;
 esac

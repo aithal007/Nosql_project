@@ -41,7 +41,7 @@ def cmd_run(args, cfg) -> int:
     from logetl.engines.base import EngineNotReady
     signal.signal(signal.SIGTERM, _interrupt)    # the UI stops a run with SIGTERM: same path as Ctrl+C
     try:
-        s = execute_run(cfg, args.pipeline, args.batch_size or cfg.default_batch_size,
+        s = execute_run(cfg, args.pipeline, cfg.default_batch_size if args.batch_size is None else args.batch_size,
                         snapshot_every=args.snapshot_every, label=args.label)
     except (EngineNotReady, RunInProgress) as e:
         print(f"\n[not started] {e}", file=sys.stderr)
@@ -111,12 +111,20 @@ def cmd_verify(args, cfg) -> int:
         print("computing the independent test oracle from the raw files ...")
         oracle = oracle_fingerprint(cfg.input_files)
     headers = ["pipeline", "run", "batch_size", "accounting", "batches", "Q1", "Q2", "Q3"] + (["oracle"] if oracle else [])
-    all_ok = True
+    all_ok, compared = True, set(spec.PIPELINES)
     for ids in groups:
-        ok, rows = compare([fingerprint(store, i) for i in ids], oracle)
+        fps = [fingerprint(store, i) for i in ids]
+        ok, rows = compare(fps, oracle)
         all_ok = all_ok and ok
+        compared &= {fp.pipeline for fp in fps}
         print(tabulate(rows, headers=headers, tablefmt="simple"), end="\n\n")
-    print("RESULT:", "ALL PIPELINES EQUIVALENT" if all_ok else "MISMATCH FOUND")
+    if not all_ok:
+        print("RESULT: MISMATCH FOUND")
+    elif compared == set(spec.PIPELINES):
+        print("RESULT: ALL PIPELINES EQUIVALENT")
+    else:
+        missing = ", ".join(p for p in spec.PIPELINES if p not in compared)
+        print(f"RESULT: no difference found, but the comparison is incomplete: no run of {missing}")
     return 0 if all_ok else 2
 
 
@@ -154,7 +162,11 @@ def cmd_menu(args, cfg) -> int:
         return 1
     pipeline = spec.PIPELINES[int(choice) - 1]
     bs = input(f"Batch size (records per batch) [{cfg.default_batch_size}]: ").strip()
-    batch_size = int(bs.replace(",", "").replace("_", "")) if bs else cfg.default_batch_size
+    digits = bs.replace(",", "").replace("_", "")
+    if bs and not (digits.isdecimal() and int(digits) > 0):
+        print("invalid batch size: enter a whole number of 1 or more")
+        return 1
+    batch_size = int(digits) if bs else cfg.default_batch_size
     return cmd_run(argparse.Namespace(pipeline=pipeline, batch_size=batch_size, snapshot_every=None,
                                       label="manual", report=True), cfg)
 
@@ -215,6 +227,13 @@ def cmd_selftest(args, cfg) -> int:
 
 
 # ------------------------------------------------------------------ parser
+def _not_negative(text: str) -> int:
+    n = int(text)
+    if n < 0:
+        raise argparse.ArgumentTypeError("must be 0 or more")
+    return n
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="logetl", description="Multi-pipeline ETL & reporting for web-server logs")
     p.add_argument("--config", help="path to logetl.toml")
@@ -224,7 +243,7 @@ def build_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("run", help="execute the complete ETL flow with ONE selected pipeline")
     r.add_argument("--pipeline", "-p", required=True, choices=spec.PIPELINES)
     r.add_argument("--batch-size", "-b", type=int, help="input records per batch (default from config)")
-    r.add_argument("--snapshot-every", type=int, default=None,
+    r.add_argument("--snapshot-every", type=_not_negative, default=None, metavar="K",
                    help="also emit cumulative result snapshots every K batches (0 = final only)")
     r.add_argument("--label", default="manual", choices=["manual", "experiment", "phase2", "demo"])
     r.add_argument("--report", action="store_true", help="print the report after the run")
@@ -275,6 +294,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as e:
         if type(e).__module__.startswith("psycopg"):
             print(f"[postgresql] cannot use the reporting database: {str(e).strip()[:300]}\n"
-                  "             start it with:  wsl -u root service postgresql start", file=sys.stderr)
+                  "             start it with:  sudo service postgresql start\n"
+                  "             first time on this machine:  sudo bash setup/setup_postgres.sh", file=sys.stderr)
             return 4
         raise

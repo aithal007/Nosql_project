@@ -64,6 +64,8 @@ def main() -> None:
             prof["protocols"][proto or "(none)"] += 1
             if path is None:
                 c["no_resource_path"] += 1
+            elif proto is None and re.fullmatch(r"HTTP/\d\.\d", path):
+                c["empty_path_before_protocol"] += 1
             if len(toks) >= 3 and toks[2].startswith("HTTP/1.0From:"):
                 c["protocol_glued_to_From_header"] += 1
             if len(toks) >= 3 and toks[-1] in ("HTTP/V1.0", "HTTP/*"):

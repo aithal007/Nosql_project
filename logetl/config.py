@@ -20,7 +20,6 @@ class Config:
     input_files: list[Path]
     default_batch_size: int = 500_000
     snapshot_every: int = 0
-    keep_latest_staging: bool = True
     malformed_sample_limit: int = 1000
     pg_dsn: str = "host=127.0.0.1 port=5432 dbname=logetl user=logetl password=logetl"
     mongo_uri: str = "mongodb://127.0.0.1:27017"
@@ -54,7 +53,6 @@ def load_config(path: str | os.PathLike | None = None) -> Config:
         input_files=files,
         default_batch_size=int(run.get("default_batch_size", 500_000)),
         snapshot_every=int(run.get("snapshot_every", 0)),
-        keep_latest_staging=bool(run.get("keep_latest_staging", True)),
         malformed_sample_limit=int(run.get("malformed_sample_limit", 1000)),
         pg_dsn=os.environ.get("LOGETL_PG_DSN", pg.get("dsn", Config.pg_dsn)),
         mongo_uri=os.environ.get("LOGETL_MONGO_URI", mg.get("uri", Config.mongo_uri)),

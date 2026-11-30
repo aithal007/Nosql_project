@@ -7,7 +7,7 @@
 | `check_snapshot_equivalence.sql` | compares one result snapshot (`batch_id = :wm`) across several runs; every query must have one fingerprint |
 
 The **load scripts** are in Python: `logetl/results.py` validates each engine's rows and `logetl/db.py`
-writes them, with the run metadata, in one transaction. Diagram of the schema: README §7.
+writes them, with the run metadata, in one transaction. Diagram of the schema: top-level README, "Results in PostgreSQL".
 
 ```bash
 psql "host=127.0.0.1 dbname=logetl user=logetl password=logetl" -f sql/reporting_queries.sql

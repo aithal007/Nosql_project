@@ -17,6 +17,7 @@
     "lines_with_tab": 1,
     "lines_with_0x01_byte": 7,
     "no_resource_path": 11,
+    "empty_path_before_protocol": 54,
     "protocol_glued_to_From_header": 1235,
     "invalid_protocol_token_HTTP/*": 13,
     "malformed": 1

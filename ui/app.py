@@ -170,7 +170,7 @@ def page_results() -> None:
                            f"{r['started_at']:%Y-%m-%d %H:%M}" for r in runs}
     ids = list(labels)
     wanted = st.query_params.get("run")
-    index = ids.index(int(wanted)) if wanted and wanted.isdigit() and int(wanted) in ids else 0
+    index = ids.index(int(wanted)) if wanted and wanted.isdecimal() and int(wanted) in ids else 0
     show_results(st.selectbox("Run", ids, index=index, format_func=labels.get))
 
 

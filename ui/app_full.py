@@ -30,6 +30,7 @@ from urllib.parse import urlparse
 import altair as alt
 import numpy as np
 import pandas as pd
+import psycopg
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -696,7 +697,7 @@ def page_run() -> None:
                       UNION ALL SELECT 'malformed_record', count(*) FROM malformed_record WHERE run_id=%(r)s""",
                    {"r": run_id})
         st.dataframe(pd.DataFrame(counts), width="stretch", hide_index=True)
-        st.code(f"psql -d logetl -c \"SELECT * FROM v_final_q2 WHERE run_id = {run_id} ORDER BY rank;\"", language="bash")
+        st.code(f"psql \"$LOGETL_PG_DSN\" -c \"SELECT * FROM v_final_q2 WHERE run_id = {run_id} ORDER BY rank;\"", language="bash")
     with right:
         st.markdown("**How this run compares with the stored runs**")
         same = q("SELECT pipeline, avg(runtime_seconds)::float AS mean_s, count(*) AS runs FROM etl_run "
@@ -739,7 +740,7 @@ def page_results() -> None:
               for r in shown.itertuples()}
     ids = list(labels)
     wanted = st.query_params.get("run")
-    index = ids.index(int(wanted)) if wanted and wanted.isdigit() and int(wanted) in ids else 0
+    index = ids.index(int(wanted)) if wanted and wanted.isdecimal() and int(wanted) in ids else 0
     with c[1]:
         run_id = st.selectbox("Run", ids, index=index, format_func=labels.get)
     show_report(run_id)
@@ -823,7 +824,7 @@ def page_compare() -> None:
     st.header("Compare the engines")
     summ = experiment_summary()
     if summ.empty:
-        st.info("No experiment runs stored yet: run `./logetl.sh matrix` (see README).")
+        st.info("No experiment runs stored yet: start one on the Run page, or run `bash scripts/run_experiments.sh`.")
         return
     fit = batch_cost_fit()
     sizes = sorted(set(summ.batch_size))
@@ -854,9 +855,10 @@ def page_compare() -> None:
         steep = max(fit, key=lambda p: fit[p][1]) if fit else None
         callout(f"With <b>{big:,}</b> records per batch the fastest is <b>{rb.iloc[0].engine}</b> "
                 f"({rb.iloc[0].runtime:,.0f} s), the slowest <b>{rb.iloc[-1].engine}</b> ({rb.iloc[-1].runtime:,.0f} s).")
-        callout(f"With <b>{small:,}</b> the order changes: <b>{rs.iloc[0].engine}</b> wins "
-                f"({rs.iloc[0].runtime:,.0f} s), <b>{rs.iloc[-1].engine}</b> needs {rs.iloc[-1].runtime:,.0f} s.")
-        if flat and steep:
+        if small != big:
+            callout(f"With <b>{small:,}</b> the fastest is <b>{rs.iloc[0].engine}</b> "
+                    f"({rs.iloc[0].runtime:,.0f} s), the slowest <b>{rs.iloc[-1].engine}</b> ({rs.iloc[-1].runtime:,.0f} s).")
+        if flat == "mongodb" and steep != flat:
             callout(f"Why: every batch costs <b>{SHORT[steep]}</b> {fit[steep][1]:.1f} s extra (a new job each time), "
                     f"<b>{SHORT[flat]}</b> only {fit[flat][1]:.1f} s (the server is already running).", COLOR[flat])
         st.caption("Lines show the mean; the faint bar is the min to max of the repeated runs.")
@@ -917,10 +919,12 @@ def page_compare() -> None:
     ).transform_calculate(phase_order="datum.phase == 'ETL of all batches' ? 0 : datum.phase == 'Q1 + Q2 + Q3' ? 1 : 2")
                     .properties(height=60 * len(d) + 40), width="stretch")
     qmin = d.loc[d.q1.idxmin()]
-    callout(f"Queries: <b>{qmin.engine}</b> answers Q1 in {qmin.q1:.1f} s and Q3 in {qmin.q3:.1f} s, because it "
-            f"aggregates in a running server. The Hadoop engines start MapReduce jobs for every query "
-            f"({d[d.pipeline != qmin.pipeline].q1.min():.0f} s or more for Q1). Q2 is the heaviest query "
-            f"everywhere: counting distinct hosts per path needs a second grouping.")
+    hadoop = d[d.pipeline != "mongodb"]
+    if qmin.pipeline == "mongodb" and not hadoop.empty:
+        callout(f"Queries: <b>{qmin.engine}</b> answers Q1 in {qmin.q1:.1f} s and Q3 in {qmin.q3:.1f} s, because it "
+                f"aggregates in a running server. The Hadoop engines start MapReduce jobs for every query "
+                f"({hadoop.q1.min():.0f} s or more for Q1). Q2 is the heaviest query "
+                f"everywhere: counting distinct hosts per path needs a second grouping.")
 
     # -- 4. same answer
     st.subheader("4 · Same answer from every engine")
@@ -1005,4 +1009,10 @@ with st.sidebar:
                         f'{"#22c55e" if up else "#ef4444"}">●</span>{name}</div>' for name, up, _ in service_status()))
     except Exception:  # noqa: BLE001
         pass
-PAGES[page]()
+try:
+    PAGES[page]()
+except psycopg.OperationalError as e:
+    st.error(f"PostgreSQL is not reachable: {str(e).strip()[:300]}", icon=":material/database_off:")
+    st.markdown("Start it in the Ubuntu terminal, then reload this page. If the database does not exist yet, run "
+                "the second command once.")
+    st.code("sudo service postgresql start\nsudo bash setup/setup_postgres.sh", language="bash")

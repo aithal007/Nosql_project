@@ -23,6 +23,41 @@ report (command line or web UI) reads them back.
 | BT2024248 | Lohith Pasumarthi | Hive | PostgreSQL schema and loader, test oracle, selftest and verification |
 | BT2024222 | Abbareddy Sahasra | MongoDB | experiments, measurements, charts, results summary |
 
+## The problem in one minute
+
+Every time somebody opened a page on NASA's web server in 1995, the server wrote one line to a log file:
+
+```
+199.72.81.55 - - [01/Jul/1995:00:00:01 -0400] "GET /history/apollo/ HTTP/1.0" 200 6245
+```
+
+Who asked (`199.72.81.55`), when, for what (`/history/apollo/`), how it ended (status `200`, success) and how many
+bytes were sent (`6245`). There are 3,461,613 such lines, and we want three answers from them:
+
+| | question | a piece of the answer |
+|---|---|---|
+| **Q1** | How busy was each day? | the busiest day was 13 July 1995, with 134,203 requests |
+| **Q2** | What was requested most, and by how many computers? | `/images/NASA-logosmall.gif`: 208,798 requests from 81,518 hosts |
+| **Q3** | In which hours did requests fail? | 0.61 % of all requests failed; the worst hour of the day is 02:00 |
+
+Raw text cannot be counted. Each line must be read (**extract**), split into clean fields (**transform**), and the
+answers must be stored in a database (**load**): that is ETL. Four well-known engines can do this work in four very
+different styles: a dataflow script (Pig), hand-written Java (MapReduce), SQL (Hive) and document aggregations
+(MongoDB). The project asks for **one tool** that runs the same job on whichever engine the user picks, gives the
+**same answer** every time, and **compares** the four fairly.
+
+**What we found:** all four give identical answers in all 74 full runs. MongoDB takes about 4 minutes whatever the
+batch size. The three Hadoop engines start a new cluster job for every batch, so cutting the same input into 35
+batches instead of 4 makes them 3.5 to 3.9 times slower.
+
+| word | meaning |
+|---|---|
+| engine, pipeline | one of Pig, MapReduce, Hive, MongoDB, together with our code for it |
+| batch size N, batch ID | the input is processed N lines at a time; the batches are numbered 1, 2, 3, … |
+| run | one execution of the whole ETL with one engine and one batch size |
+| malformed | a line that does not have the log format: counted and kept, but not used in the queries |
+| test oracle | a separate, simple Python program that computes the right answers, used only to check the engines |
+
 ## Start here
 
 | to … | open |
@@ -81,6 +116,7 @@ Starting services, building the jar and rendering the report stay outside it.
 |---|---|
 | batch IDs | 1 to k, in input order; a batch can cross from the July file into the August file |
 | last batch | the only one that can be smaller than N |
+| useful sizes | we measured N = 100,000 to 1,000,000. Below about N = 1,300 (more than 2,700 batches) the list of batch folders no longer fits on one Pig or MapReduce command line |
 | average batch size | total records / batches, stored in `etl_run.avg_batch_size` |
 | result `batch_id` | a result with `batch_id = b` covers batches 1 to b. Top-20 lists and distinct hosts cannot be added up across batches, so every query runs over all batches seen so far; the final results have `batch_id = k` |
 
@@ -95,7 +131,9 @@ MapReduce, Hive and MongoDB code embed exactly these two, and
 [`tests/test_spec_consistency.py`](tests/test_spec_consistency.py) fails if any copy differs. Each engine extracts the nine fields the statement names: host, timestamp, log date, log hour, HTTP method,
 resource path, protocol version, status code and bytes (`-` counts as 0). Of the 3,461,613
 lines, exactly one is malformed: the last line of July, cut off after `alyssa.p`. It is counted, stored and left
-out of the queries.
+out of the queries. The 18 lines with bytes that are not valid UTF-8 are read as text by the same rule in every
+engine (U+FFFD for each bad sequence): Hadoop does this itself, for MongoDB the driver does it, because MongoDB
+stores text only as UTF-8.
 
 ## The four pipelines
 
@@ -189,10 +227,15 @@ batch would matter less and their ability to spread the work would matter more.
 
 ## Quick start
 
-Tested on Windows 11 with WSL2 Ubuntu 22.04 (10 GB RAM for WSL). In an Ubuntu terminal, in the project folder:
+All measurements were made on Windows 11 with WSL2 Ubuntu 22.04 (10 GB RAM for WSL); a clean install on Ubuntu 26.04 passes the selftest on all four
+engines and a full MongoDB run. Free
+disk space needed: about 10 GB. On Windows, `wsl --install -d Ubuntu-22.04` gives you Ubuntu. Then, in the Ubuntu
+terminal:
 
 ```bash
 # once
+git clone https://github.com/aithal007/Nosql_project.git
+cd Nosql_project
 sudo bash setup/install_system_packages.sh   # Java 8, PostgreSQL, Python venv
 bash setup/install_bigdata_stack.sh          # Hadoop, Hive, Pig, MongoDB (about 1.3 GB, checksums verified)
 sudo bash setup/setup_postgres.sh            # database 'logetl' and the schema
@@ -209,6 +252,13 @@ source setup/env.sh
 ./logetl.sh runs                                  # every run stored in PostgreSQL
 ./logetl.sh report --latest --pipeline hive       # text and HTML report of a stored run
 bash ui/run_ui.sh                                 # web UI on http://localhost:8501
+```
+
+A new database has no runs, so the Results and Compare pages are empty until you run something. To look at our 48
+timed runs on your machine, load them once (the script stops if your database already has runs; `--replace` backs those up first):
+
+```bash
+bash setup/load_stored_runs.sh
 ```
 
 The web UI has six pages: Overview, Run, Results, Engines, Compare and System. On Windows, `START_UI.cmd` starts
@@ -228,7 +278,11 @@ it from the desktop. More in [`setup/README.md`](setup/README.md) and [`ui/READM
 | symptom | fix |
 |---|---|
 | `NOT READY` in `status` | `bash setup/start_services.sh all` (services stop when WSL shuts down) |
-| PostgreSQL down | `wsl -u root service postgresql start` |
+| MongoDB crashes on a native Linux with kernel 6.19 to 7.0.13 | a known MongoDB problem with those kernels; use WSL2 or Ubuntu 22.04 |
+| PostgreSQL down | `sudo service postgresql start` |
+| database `logetl` or user `logetl` does not exist | `sudo bash setup/setup_postgres.sh` |
+| `install_bigdata_stack.sh` is slow or stops while downloading | run the script again: it keeps finished downloads and continues the rest |
+| `START_UI.cmd` says there is no such distribution | `set LOGETL_DISTRO=<name shown by wsl -l>` first, or start the UI from the Ubuntu terminal |
 | HDFS in safe mode | `hdfs dfsadmin -safemode leave` |
 | out of memory | set `memory=10GB` under `[wsl2]` in `.wslconfig`, close the browser during long runs |
 

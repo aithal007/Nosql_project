@@ -27,7 +27,7 @@ MONGO_TGZ="mongodb-linux-x86_64-$MONGO_OS-$MONGODB_VERSION.tgz"
 
 declare -A URLS=(
   [$HADOOP_TGZ]="https://dlcdn.apache.org/hadoop/common/hadoop-$HADOOP_VERSION/$HADOOP_TGZ|https://archive.apache.org/dist/hadoop/common/hadoop-$HADOOP_VERSION/$HADOOP_TGZ"
-  [$HIVE_TGZ]="https://archive.apache.org/dist/hive/hive-$HIVE_VERSION/$HIVE_TGZ"
+  [$HIVE_TGZ]="https://repo.huaweicloud.com/apache/hive/hive-$HIVE_VERSION/$HIVE_TGZ|https://archive.apache.org/dist/hive/hive-$HIVE_VERSION/$HIVE_TGZ"
   [$PIG_TGZ]="https://dlcdn.apache.org/pig/pig-$PIG_VERSION/$PIG_TGZ|https://archive.apache.org/dist/pig/pig-$PIG_VERSION/$PIG_TGZ"
   [$MONGO_TGZ]="https://fastdl.mongodb.org/linux/$MONGO_TGZ"
 )
@@ -45,9 +45,11 @@ fetch() {  # fetch <file>  (tries each mirror, resumes partial downloads)
   echo "[FAIL] could not download $f"; return 1
 }
 
-verify_sha() {  # verify_sha <file> <checksum-url> <algo>
-  local f="$1" url="$2" algo="$3" expected actual
-  expected="$(curl -fsL --max-time 30 "$url" 2>/dev/null | grep -oiE '[0-9a-f]{64,128}' | head -1 | tr 'A-F' 'a-f' || true)"
+verify_sha() {  # verify_sha <file> <checksum | checksum-url> <algo>
+  local f="$1" expected="$2" algo="$3" actual
+  if [[ "$expected" == https://* ]]; then
+    expected="$(curl -fsL --max-time 30 "$2" 2>/dev/null | grep -oiE '[0-9a-f]{64,128}' | head -1 | tr 'A-F' 'a-f' || true)"
+  fi
   [[ -z "$expected" ]] && { echo "[warn] no checksum published for $f (skipped)"; return 0; }
   actual="$(${algo}sum "$DL/$f" | awk '{print $1}')"
   if [[ "$expected" == "$actual" ]]; then echo "[ok  ] $algo checksum verified: $f"; else echo "[FAIL] checksum mismatch: $f"; rm -f "$DL/$f"; return 1; fi
@@ -59,7 +61,10 @@ for f in "$HADOOP_TGZ" "$HIVE_TGZ" "$PIG_TGZ" "$MONGO_TGZ"; do fetch "$f" & pids
 for p in "${pids[@]}"; do wait "$p"; done
 
 verify_sha "$HADOOP_TGZ" "https://dlcdn.apache.org/hadoop/common/hadoop-$HADOOP_VERSION/$HADOOP_TGZ.sha512" sha512
-verify_sha "$HIVE_TGZ"   "https://archive.apache.org/dist/hive/hive-$HIVE_VERSION/$HIVE_TGZ.sha256" sha256
+# Hive comes from a fast mirror first (the Apache archive is slow), so its checksum is pinned here.
+# Both values are the ones published on archive.apache.org (Pig publishes only an MD5).
+verify_sha "$HIVE_TGZ"   0c9b6a6359a7341b6029cc9347435ee7b379f93846f779d710b13f795b54bb16 sha256
+verify_sha "$PIG_TGZ"    da76998409fe88717b970b45678e00d4 md5
 verify_sha "$MONGO_TGZ"  "https://fastdl.mongodb.org/linux/$MONGO_TGZ.sha256" sha256
 
 # ---- extract ----------------------------------------------------------------

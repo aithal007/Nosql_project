@@ -47,6 +47,7 @@ Parsing edge cases found by profiling the raw data (`scripts/profile_dataset.py`
 | lines with tab | 1 |
 | lines with 0x01 byte | 7 |
 | no resource path | 11 |
+| empty path before protocol | 54 |
 | protocol glued to From header | 1,235 |
 | invalid protocol token HTTP/* | 13 |
 | malformed | 1 |

@@ -30,7 +30,6 @@ SAMPLE = RES / "sample_outputs"
 INS = RES / "insights"
 PIPES = ["mapreduce", "pig", "hive", "mongodb"]
 NAME = {"mapreduce": "MapReduce", "pig": "Pig", "hive": "Hive", "mongodb": "MongoDB"}
-FIRST_PHASE2_RUN = 37
 INK, MUTED, GRID, HUE = "#1f2328", "#59636e", "#d8dee4", "#6A4C93"   # HUE: the PostgreSQL / results colour
 
 
@@ -161,7 +160,7 @@ def main() -> None:
     prof = json.loads((RES / "dataset_profile.json").read_text(encoding="utf-8"))
     total = int(prof["total_records"])
     malformed = int(summ[0]["malformed"])
-    cond = [c for c in read_csv(EXP / "conditions.csv") if int(c["run_id"]) >= FIRST_PHASE2_RUN and c["exit_code"] == "0"]
+    cond = [c for c in read_csv(EXP / "conditions.csv") if c["exit_code"] == "0"]
     verify = (SAMPLE / "verify.txt").read_text(encoding="utf-8")
     all_runs = (SAMPLE / "verify_all_runs.txt").read_text(encoding="utf-8")
     n_verified = re.search(r"All (\d+) successful full-data runs", all_runs).group(1)

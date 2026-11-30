@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import re
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,7 +22,6 @@ EXP = ROOT / "results" / "experiments"
 SAMPLE = ROOT / "results" / "sample_outputs"
 PIPES = {"mapreduce": "Mr", "pig": "Pig", "hive": "Hive", "mongodb": "Mongo"}
 SIZES = {1_000_000: "A", 500_000: "B", 250_000: "C", 100_000: "D"}   # macro names cannot hold digits
-FIRST_PHASE2_RUN = 37
 BS = "\\"
 
 
@@ -45,6 +45,40 @@ def fit(xs, ys):
     mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
     c = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
     return my - c * mx, c
+
+
+def findings() -> list[tuple[str, str]]:
+    """What the queries found, and the rows of the worked example (the first line of the July file).
+    Every pipeline stores identical rows, so one pipeline's result rows are enough."""
+    q1, q2, q3 = (list(csv.DictReader((SAMPLE / f"mongodb_q{i}.csv").open(encoding="utf-8"))) for i in (1, 2, 3))
+    per_day: dict[str, int] = {}
+    for r in q1:
+        per_day[r["log_date"]] = per_day.get(r["log_date"], 0) + int(r["request_count"])
+    total, busiest = sum(per_day.values()), max(per_day, key=per_day.get)
+    ok200 = sum(int(r["request_count"]) for r in q1 if r["status_code"] == "200")
+    hours: dict[str, list[int]] = {}
+    for r in q3:
+        h = hours.setdefault(r["log_hour"], [0, 0])
+        h[0] += int(r["error_request_count"])
+        h[1] += int(r["total_request_count"])
+    errors = sum(h[0] for h in hours.values())
+    worst = max(hours, key=lambda h: hours[h][0] / hours[h][1])
+    e1 = next(r for r in q1 if r["log_date"] == "1995-07-01" and r["status_code"] == "200")
+    e3 = next(r for r in q3 if r["log_date"] == "1995-07-01" and r["log_hour"] == "0")
+    day = date.fromisoformat(busiest)
+    out = [("FindDays", str(len(per_day))), ("FindBusiestDay", f"{day:%A} {day.day} {day:%B %Y}"),
+           ("FindBusiestCount", num(per_day[busiest], 0)), ("FindOkShare", num(100 * ok200 / total)),
+           ("FindGB", num(sum(int(r["total_bytes"]) for r in q1) / 1e9)),
+           ("FindErrors", num(errors, 0)), ("FindErrorRate", num(100 * errors / total, 2)),
+           ("FindWorstHour", f"{int(worst):02d}:00"),
+           ("FindWorstRate", num(100 * hours[worst][0] / hours[worst][1], 2)),
+           ("ExQoneCount", num(int(e1["request_count"]), 0)), ("ExQoneBytes", num(int(e1["total_bytes"]), 0)),
+           ("ExQthreeErrors", e3["error_request_count"]), ("ExQthreeTotal", num(int(e3["total_request_count"]), 0)),
+           ("ExQthreeRate", num(100 * float(e3["error_rate"]), 2)), ("ExQthreeHosts", e3["distinct_error_hosts"])]
+    rows = "".join(f"{r['rank']} & {BS}code{{{r['resource_path'].replace('_', BS + '_')}}} & "
+                   f"{num(int(r['request_count']), 0)} & {num(int(r['total_bytes']), 0)} & "
+                   f"{num(int(r['distinct_host_count']), 0)}{BS}{BS} " for r in q2[:5])
+    return out + [("TopFiveRows", rows)]
 
 
 def main() -> None:
@@ -91,12 +125,12 @@ def main() -> None:
         n = sum(1 for _ in (SAMPLE / f"mongodb_{q}.csv").open(encoding="utf-8")) - 1
         out.append((f"Rows{name}", num(n, 0)))
 
+    out += findings()
     text = (SAMPLE / "verify_all_runs.txt").read_text(encoding="utf-8")
     out.append(("VerifiedRuns", re.search(r"All (\d+) successful full-data runs", text).group(1)))
     assert "RESULT: EVERY RUN EQUALS THE TEST ORACLE" in text
 
-    cond = [c for c in csv.DictReader((EXP / "conditions.csv").open(encoding="utf-8"))
-            if int(c["run_id"]) >= FIRST_PHASE2_RUN]
+    cond = list(csv.DictReader((EXP / "conditions.csv").open(encoding="utf-8")))
     ok = [c for c in cond if c["exit_code"] == "0"]
     out += [("TimedRuns", str(len(ok))), ("PeakUsedMB", num(max(int(c["peak_used_mb"]) for c in ok), 0)),
             ("PeakSwapMB", str(max(int(c["peak_swap_mb"]) for c in ok))),

@@ -8,7 +8,8 @@
 #   MAX_SECONDS=5000 ...    start no new run after that time (exit code 10)
 # Resumable: a run already stored as SUCCESS is not repeated; a failed one is tried again.
 # Before every run the laptop must be on AC power, and the Linux page cache is dropped.
-# Conditions of every run (peak memory and swap) go to results/experiments/conditions.csv.
+# Conditions of every run (peak memory and swap) go to results/experiments/conditions.csv. That file holds OUR
+# runs; on another machine or a new database, delete it first so that it holds only the new runs.
 # ---------------------------------------------------------------------------
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -68,4 +69,8 @@ for rep in $(seq 1 "$REPS"); do
     done
   done
 done
+for bs in $SIZES; do for p in $PIPES; do
+  n=$(sql "SELECT count(*) FROM etl_run WHERE status='SUCCESS' AND label='phase2' AND pipeline='$p' AND batch_size=$bs") || exit 4
+  if [ "$n" -lt "$REPS" ]; then echo "INCOMPLETE: $p N=$bs has $n of $REPS runs; start the script again"; exit 5; fi
+done; done
 echo "MATRIX FINISHED: $(sql "SELECT count(*) FROM etl_run WHERE status='SUCCESS' AND label='phase2'") successful runs"

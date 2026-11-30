@@ -8,6 +8,7 @@ Tested on Windows 11 + WSL2 Ubuntu 22.04 (single node). Run from the project fol
 | 2 | `install_bigdata_stack.sh` | your user | downloads (≈ 1.3 GB, checksums verified) and configures Hadoop 3.3.6, Hive 3.1.3, Pig 0.17, MongoDB 8.0; formats HDFS; initialises the Hive metastore; creates the Python venv. Idempotent |
 | 3 | `setup_postgres.sh` | root | role and database `logetl`, applies `sql/schema.sql` |
 | 4 | `download_dataset.sh` | your user | only needed if `data/raw/*.gz` is missing: downloads the two official files and checks their SHA-256 |
+| – | `load_stored_runs.sh` | your user | optional: loads our stored runs into an empty database, for the Results and Compare pages |
 | – | `start_services.sh [all\|hadoop\|mongodb]` | your user | starts HDFS, YARN, JobHistory and MongoDB (PostgreSQL runs as a system service) |
 | – | `status_services.sh` | your user | which daemons are running |
 | – | `stop_services.sh [all\|hadoop\|mongodb]` | your user | stops them |
