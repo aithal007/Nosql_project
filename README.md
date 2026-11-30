@@ -263,7 +263,8 @@ bash setup/load_stored_runs.sh
 ```
 
 The web UI has six pages: Overview, Run, Results, Engines, Compare and System. On Windows, `START_UI.cmd` starts
-it from the desktop. More in [`setup/README.md`](setup/README.md) and [`ui/README.md`](ui/README.md).
+it from the desktop and prefers Ubuntu 22.04 when several supported WSL distributions are installed. More in
+[`setup/README.md`](setup/README.md) and [`ui/README.md`](ui/README.md).
 
 ### Checks
 
