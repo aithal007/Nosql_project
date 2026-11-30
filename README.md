@@ -16,7 +16,8 @@ and a batch size per run. The tool cuts the raw log into batches and hands each 
 all the parsing, cleaning and aggregation. The results and the run's metadata are stored in **PostgreSQL**, and a
 report (command line or web UI) reads them back.
 
-[Final report](docs/report/LogETL_Report.pdf) · [Quick start](#quick-start) · [Submission archive guide](README_SUBMISSION.md)
+[Final report](docs/report/LogETL_Report.pdf) · [Quick start](#quick-start) · [Submission archive guide](README_SUBMISSION.md) ·
+[Google Drive folder](https://drive.google.com/drive/folders/1kFOIUJUfrCM5rXtzt4jeIzMD_OBmlEtT?usp=drive_link)
 
 | | name | engine | also built |
 |---|---|---|---|
@@ -49,7 +50,7 @@ and runtimes.
 
 **What we found:** all four give identical answers in all 74 full runs. MongoDB takes about 4 minutes whatever the
 batch size. The three Hadoop engines start a new cluster job for every batch, so cutting the same input into 35
-batches instead of 4 makes them 3.5 to 3.9 times slower.
+batches instead of 4 makes them take 3.5 to 3.9 times as long.
 
 | word | meaning |
 |---|---|
@@ -71,7 +72,7 @@ batches instead of 4 makes them 3.5 to 3.9 times slower.
 | check every requirement | [The project statement, point by point](#the-project-statement-point-by-point) and [`SUBMISSION.md`](SUBMISSION.md) |
 | install and run it | [Quick start](#quick-start) |
 
-Every folder has a `README.md` that explains each file in it.
+The main folders have a `README.md` that explains their files.
 
 ## The project statement, point by point
 

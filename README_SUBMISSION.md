@@ -3,7 +3,9 @@
 DAS 839 NoSQL Systems · Phase 2 · Groups 4 and 29
 
 Open the [final report](docs/report/LogETL_Report.pdf) for the design, experiments, and conclusions. The
-[team repository](https://github.com/aithal007/Nosql_project) contains the same project files as this archive.
+[team repository](https://github.com/aithal007/Nosql_project) contains the same project files as this archive,
+and the [Google Drive folder](https://drive.google.com/drive/folders/1kFOIUJUfrCM5rXtzt4jeIzMD_OBmlEtT?usp=drive_link)
+is the submission folder.
 The video is submitted separately. The slides and speaker script are included here.
 
 ## Find the files

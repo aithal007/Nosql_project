@@ -5,7 +5,7 @@ If you opened the submission ZIP, start with the [archive guide](README_SUBMISSI
 | # | Required by the project statement | Where it is |
 |---|---|---|
 | 1 | Source code and scripts for all implemented pipelines | `pipelines/pig`, `pipelines/mapreduce` (Java), `pipelines/hive`, `pipelines/mongodb`; the tool in `logetl/`, the web UI in `ui/` |
-| 2 | Git repository link | <https://github.com/aithal007/Nosql_project> |
+| 2 | Git repository link | <https://github.com/aithal007/Nosql_project> ([Google Drive submission folder](https://drive.google.com/drive/folders/1kFOIUJUfrCM5rXtzt4jeIzMD_OBmlEtT?usp=drive_link)) |
 | 3 | Compact report in PDF form | `docs/report/LogETL_Report.pdf` |
 | 4 | Video presentation | handed in separately; slides, speaker script and demo script in `docs/presentation/` |
 | 5 | Relational schema and load scripts | schema: `sql/schema.sql`; database set-up: `setup/setup_postgres.sh`; loader: `logetl/db.py` and `logetl/results.py` |
