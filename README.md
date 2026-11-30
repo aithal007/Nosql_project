@@ -16,6 +16,8 @@ and a batch size per run. The tool cuts the raw log into batches and hands each 
 all the parsing, cleaning and aggregation. The results and the run's metadata are stored in **PostgreSQL**, and a
 report (command line or web UI) reads them back.
 
+[Final report](docs/report/LogETL_Report.pdf) · [Quick start](#quick-start) · [Submission archive guide](README_SUBMISSION.md)
+
 | | name | engine | also built |
 |---|---|---|---|
 | BT2024249 | Parikshith Aithal K V | Pig | set-up scripts, engine interface, run controller, CLI, reporting, web UI |
@@ -37,14 +39,13 @@ bytes were sent (`6245`). There are 3,461,613 such lines, and we want three answ
 | | question | a piece of the answer |
 |---|---|---|
 | **Q1** | How busy was each day? | the busiest day was 13 July 1995, with 134,203 requests |
-| **Q2** | What was requested most, and by how many computers? | `/images/NASA-logosmall.gif`: 208,798 requests from 81,518 hosts |
+| **Q2** | What was requested most, and by how many distinct hosts? | `/images/NASA-logosmall.gif`: 208,798 requests from 81,518 hosts |
 | **Q3** | In which hours did requests fail? | 0.61 % of all requests failed; the worst hour of the day is 02:00 |
 
-Raw text cannot be counted. Each line must be read (**extract**), split into clean fields (**transform**), and the
-answers must be stored in a database (**load**): that is ETL. Four well-known engines can do this work in four very
-different styles: a dataflow script (Pig), hand-written Java (MapReduce), SQL (Hive) and document aggregations
-(MongoDB). The project asks for **one tool** that runs the same job on whichever engine the user picks, gives the
-**same answer** every time, and **compares** the four fairly.
+LogETL reads raw lines (**extract**), parses fields and runs the queries (**transform**), then stores the results in
+PostgreSQL (**load**). Pig uses a dataflow script, MapReduce uses Java jobs, Hive uses SQL, and MongoDB aggregates
+documents. All four receive the same batches and use the same query definitions, so we can compare their results
+and runtimes.
 
 **What we found:** all four give identical answers in all 74 full runs. MongoDB takes about 4 minutes whatever the
 batch size. The three Hadoop engines start a new cluster job for every batch, so cutting the same input into 35
@@ -306,7 +307,8 @@ docs/
   presentation/      slide deck, speaker script, hand-drawn diagrams
   diagrams/          detailed diagrams (Mermaid, PNG, SVG)
   ARCHITECTURE.md    each engine in depth
-SUBMISSION.md        where each required submission item is
+README_SUBMISSION.md guide for readers opening the submission ZIP
+SUBMISSION.md        requirements checklist and reproduction commands
 ```
 
 ## Software

@@ -1,5 +1,7 @@
 # Phase 2 submission
 
+If you opened the submission ZIP, start with the [archive guide](README_SUBMISSION.md).
+
 | # | Required by the project statement | Where it is |
 |---|---|---|
 | 1 | Source code and scripts for all implemented pipelines | `pipelines/pig`, `pipelines/mapreduce` (Java), `pipelines/hive`, `pipelines/mongodb`; the tool in `logetl/`, the web UI in `ui/` |
@@ -17,21 +19,17 @@ git archive --format=zip --prefix=LogETL/ -o LogETL_Submission.zip HEAD
 
 ```
 LogETL/
-  README.md                        start here: the problem, the design, the results, how to run it
-  SUBMISSION.md                    this page: where each required item is
-  docs/report/LogETL_Report.pdf    the compact report (LaTeX source next to it)
-  docs/presentation/               slides, speaker script, demo steps, diagrams
-  docs/ARCHITECTURE.md             each engine in depth; docs/diagrams/ has the diagrams
-  pipelines/pig/                   Pig scripts
-  pipelines/mapreduce/             Java MapReduce jobs
-  pipelines/hive/                  HiveQL scripts
-  pipelines/mongodb/               MongoDB aggregation pipelines
-  logetl/  logetl.sh  ui/          the tool: controller, batcher, adapters, loader, report, CLI, web UI
-  sql/                             PostgreSQL schema and reporting queries
-  setup/  config/  START_UI.cmd    install, start and configure
-  data/raw/                        the two official NASA .gz files, unchanged
-  tests/  scripts/                 tests and test oracle; experiment and result scripts
-  results/                         RESULTS.md, measured runs, charts, sample outputs, database dump
+  README_SUBMISSION.md   guide for readers opening the ZIP
+  README.md              project overview and quick start
+  SUBMISSION.md          requirements checklist and reproduction commands
+  docs/                  final report, presentation, diagrams, and architecture
+  pipelines/             Pig, MapReduce, Hive, and MongoDB implementations
+  logetl/  logetl.sh  ui/ controller, result loader, command line, and web interface
+  sql/                   PostgreSQL schema and reporting queries
+  setup/  config/        installation, service management, and configuration
+  data/raw/              the original NASA log archives
+  tests/  scripts/       tests, test oracle, and experiment scripts
+  results/               stored runtime measurements, charts, and sample outputs
 ```
 
 It holds every committed file and nothing else, including the two official dataset files in `data/raw/`
